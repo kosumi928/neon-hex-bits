@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>NEON HEX // BITS — 1-BIT → 128-BIT 節拍六角進化</title>
+  <meta name="description" content="從極簡 1-BIT 起跳，隨分數進化至 128-BIT！8 種原創 Web Audio 合成器音色與視覺外觀、觸覺回饋與每日挑戰。" />
+  <meta property="og:title" content="NEON HEX // BITS — 1-BIT → 128-BIT 節拍六角進化" />
+  <meta property="og:description" content="60° 旋轉六角三消 × 8 種原創合成器音色進化 × 手機/電腦雙端即時暢玩" />
+  <meta property="og:type" content="website" />
+  <meta name="theme-color" content="#05070c" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Orbitron:wght@600;700;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=5" />
+</head>
+<body>
+  <div id="app" data-bit="1">
+    <!-- 主遊戲畫布 -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- 視覺濾鏡層 -->
+    <div id="scanlineLayer" class="scanline-layer"></div>
+    <div class="vignette"></div>
+    <div id="dangerEdge" class="danger-edge"></div>
+
+    <!-- 頂部極簡街機 HUD（無膠囊、無毛玻璃） -->
+    <header id="hud" class="hud hidden">
+      <div class="hud-left">
+        <div class="tech-readout">
+          <div class="readout-row primary-row">
+            <span class="bit-badge mono" id="hudBitBadge">1-BIT</span>
+            <span class="sep">/</span>
+            <span class="synth-pill mono" id="hudSynthPill">1-BIT BEEPER</span>
+          </div>
+          <div class="readout-row meta-row mono">
+            <span class="meta-item">HI <strong id="hudBest">0</strong></span>
+            <span class="meta-dot">·</span>
+            <span class="meta-item bpm-wrap">
+              <span class="bpm-dot" id="bpmDot"></span>
+              <span id="hudBpm">112 BPM</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="score-label mono" id="hudScoreLabel">STAGE 01 // 1-BIT MONO</div>
+        <div class="score-value mono" id="hudScore">0</div>
+        <div class="bit-progress-wrap" id="bitProgressWrap">
+          <div class="bit-progress-track">
+            <div class="bit-progress-fill" id="bitProgressFill"></div>
+          </div>
+          <div class="bit-progress-text mono" id="bitProgressText">NEXT 2-BIT · 80</div>
+        </div>
+        <div class="combo-badge mono" id="hudCombo">x1 COMBO</div>
+      </div>
+
+      <div class="hud-right">
+        <button class="icon-btn" id="btnAudio" title="音效開關" aria-label="切換音效">
+          <svg id="iconSoundOn" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.5 8.5a5 5 0 0 1 0 7"></path>
+            <path d="M19 5a9.5 9.5 0 0 1 0 14"></path>
+          </svg>
+          <svg id="iconSoundOff" class="hidden" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="22" y1="9" x2="16" y2="15"></line>
+            <line x1="16" y1="9" x2="22" y2="15"></line>
+          </svg>
+        </button>
+        <button class="icon-btn" id="btnHaptic" title="震動回饋開關" aria-label="切換震動">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square">
+            <rect x="7" y="4" width="10" height="16"></rect>
+            <line x1="3" y1="8" x2="3" y2="16"></line>
+            <line x1="21" y1="8" x2="21" y2="16"></line>
+          </svg>
+        </button>
+        <button class="icon-btn" id="btnPause" title="暫停 (P)" aria-label="暫停遊戲">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square">
+            <rect x="6" y="4" width="4" height="16"></rect>
+            <rect x="14" y="4" width="4" height="16"></rect>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- 底部硬體合成器控制底欄（LED 步進刻度＋俐落能量槽） -->
+    <footer id="bottomHud" class="bottom-hud hidden">
+      <div class="synth-deck">
+        <div class="bit-ladder mono" id="bitLadder">
+          <span class="ladder-node active" data-stage="0">1</span>
+          <span class="ladder-node" data-stage="1">2</span>
+          <span class="ladder-node" data-stage="2">4</span>
+          <span class="ladder-node" data-stage="3">8</span>
+          <span class="ladder-node" data-stage="4">16</span>
+          <span class="ladder-node" data-stage="5">32</span>
+          <span class="ladder-node" data-stage="6">64</span>
+          <span class="ladder-node" data-stage="7">128</span>
+        </div>
+
+        <button id="btnOverdrive" class="overdrive-btn" disabled>
+          <div class="overdrive-fill" id="overdriveFill"></div>
+          <div class="overdrive-content mono">
+            <span class="overdrive-title">PULSE OVERDRIVE</span>
+            <span class="overdrive-hint" id="overdriveHint">0% [SPACE]</span>
+          </div>
+        </button>
+      </div>
+
+      <div class="touch-controls" id="touchControls">
+        <button class="touch-btn mono" id="touchLeft" aria-label="向左旋轉">◀ CCW</button>
+        <button class="touch-btn turbo mono" id="touchDrop" aria-label="加速落下">▼ DROP</button>
+        <button class="touch-btn mono" id="touchRight" aria-label="向右旋轉">CW ▶</button>
+      </div>
+    </footer>
+
+    <!-- 開始畫面：無厚重盒子，直接讓背景六角透出呼吸的街機主畫面 -->
+    <section id="startOverlay" class="overlay start-screen">
+      <div class="title-screen-inner">
+        <div class="title-top">
+          <div class="tech-tag mono">SYNTH-ARCADE // 01→128 BIT</div>
+          <h1 class="game-title">NEON HEX</h1>
+          <p class="subtitle">1-BIT 起始・隨分數解鎖 8 種原創合成音色與視覺進化</p>
+        </div>
+
+        <div class="title-bottom">
+          <div class="mode-switch mono" role="tablist">
+            <button class="mode-tab active" data-mode="arcade" id="modeArcade">
+              <span class="tab-code">01</span>
+              <span class="tab-label">ARCADE 進化</span>
+            </button>
+            <button class="mode-tab" data-mode="daily" id="modeDaily">
+              <span class="tab-code">02</span>
+              <span class="tab-label">DAILY <span id="dailyDateTag"></span></span>
+            </button>
+          </div>
+
+          <button class="arcade-cta mono" id="btnStart">
+            <span class="cta-text">PRESS START</span>
+            <span class="cta-sub">從 1-BIT 啟動</span>
+          </button>
+
+          <div class="controls-strip desktop-guide mono">
+            <span><kbd>←</kbd><kbd>→</kbd> 旋轉</span>
+            <span class="c-div">/</span>
+            <span><kbd>↓</kbd> 加速</span>
+            <span class="c-div">/</span>
+            <span><kbd>SPACE</kbd> 清場</span>
+            <span class="c-div">/</span>
+            <span><kbd>P</kbd> 暫停</span>
+          </div>
+          <div class="controls-strip mobile-guide mono">
+            <span>點左右 旋轉</span>
+            <span class="c-div">/</span>
+            <span>下滑・雙指 加速</span>
+            <span class="c-div">/</span>
+            <span>點能量槽 清場</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 暫停面板：硬派細框街機選單 -->
+    <section id="pauseOverlay" class="overlay hidden">
+      <div class="arcade-panel compact-panel">
+        <div class="panel-header mono">
+          <span>SYSTEM // PAUSED</span>
+          <span class="blink-sq">■</span>
+        </div>
+        <h2 class="panel-title">暫停中</h2>
+        <div class="panel-actions">
+          <button class="arcade-cta small mono" id="btnResume">RESUME 繼續</button>
+          <button class="arcade-btn mono" id="btnRestartPause">RESTART 重開</button>
+          <button class="arcade-btn muted-btn mono" id="btnQuitMenu">TITLE 主畫面</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game Over：街機數據結算表風格 -->
+    <section id="gameOverOverlay" class="overlay hidden">
+      <div class="arcade-panel gameover-panel">
+        <div class="panel-header mono">
+          <span id="goSubtitle">RUN TERMINATED</span>
+          <span id="goMaxBit">1-BIT // MONO</span>
+        </div>
+
+        <div class="go-hero">
+          <div class="go-label mono" id="goTitle">FINAL SCORE</div>
+          <div class="go-score-num mono" id="goScore">0</div>
+          <div class="go-new-best mono hidden" id="goNewBest">NEW RECORD</div>
+        </div>
+
+        <div class="scoreboard-table mono">
+          <div class="sb-row">
+            <span class="sb-k">MAX COMBO</span>
+            <span class="sb-v" id="goMaxCombo">x1</span>
+          </div>
+          <div class="sb-row">
+            <span class="sb-k">CLEARED</span>
+            <span class="sb-v" id="goCleared">0</span>
+          </div>
+          <div class="sb-row">
+            <span class="sb-k">TIME</span>
+            <span class="sb-v" id="goTime">0:00</span>
+          </div>
+          <div class="sb-row">
+            <span class="sb-k">PEAK TEMPO</span>
+            <span class="sb-v" id="goPeakBpm">112 BPM</span>
+          </div>
+        </div>
+
+        <div class="panel-actions">
+          <button class="arcade-cta small mono" id="btnPlayAgain">RETRY ↻ 再來一局</button>
+          <div class="action-split">
+            <button class="arcade-btn mono" id="btnShareCard">SAVE CARD 匯出圖卡</button>
+            <button class="arcade-btn muted-btn mono" id="btnBackHome">TITLE</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <canvas id="shareCanvas" width="1080" height="1350" class="hidden"></canvas>
+    <div id="toast" class="toast mono hidden"></div>
+  </div>
+
+  <script src="audio-haptics.js?v=6"></script>
+  <script src="game.js?v=6"></script>
+</body>
+</html>

@@ -1,0 +1,926 @@
+:root {
+  --bg-deep: #05070c;
+  --panel-bg: #080b12;
+  --line-dim: rgba(255, 255, 255, 0.14);
+  --line-mid: rgba(255, 255, 255, 0.28);
+  --theme-accent: #ffffff;
+  --theme-secondary: #8b9bb8;
+  --text-main: #f4f6fa;
+  --text-dim: rgba(244, 246, 250, 0.52);
+  --font-display: 'Orbitron', 'Noto Sans TC', sans-serif;
+  --font-sans: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--bg-deep);
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  touch-action: none;
+}
+
+#app {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+#gameCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+/* ================= BIT 專屬 CRT / 網點濾鏡 ================= */
+.scanline-layer {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+#app[data-bit="1"] .scanline-layer {
+  opacity: 0.34;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.05) 50%, rgba(0, 0, 0, 0.24) 50%),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 50%, transparent 50%);
+  background-size: 4px 4px;
+}
+
+#app[data-bit="2"] .scanline-layer {
+  opacity: 0.34;
+  background-image:
+    linear-gradient(rgba(155, 188, 15, 0.07) 50%, rgba(15, 56, 15, 0.2) 50%),
+    linear-gradient(90deg, rgba(155, 188, 15, 0.05) 1px, transparent 1px);
+  background-size: 4px 4px;
+}
+
+#app[data-bit="4"] .scanline-layer,
+#app[data-bit="8"] .scanline-layer {
+  opacity: 0.16;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(255, 255, 255, 0.035) 0px,
+    rgba(255, 255, 255, 0.035) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+#app[data-bit="16"] .scanline-layer,
+#app[data-bit="32"] .scanline-layer,
+#app[data-bit="64"] .scanline-layer {
+  opacity: 0.08;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(255, 255, 255, 0.025) 0px,
+    transparent 2px,
+    transparent 4px
+  );
+}
+
+#app[data-bit="128"] .scanline-layer {
+  opacity: 0.2;
+  background: radial-gradient(circle at center, rgba(253, 224, 71, 0.08) 0%, transparent 62%);
+}
+
+.vignette {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(circle at center, transparent 52%, rgba(2, 4, 9, 0.72) 100%);
+  z-index: 3;
+}
+
+.danger-edge {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  opacity: 0;
+  box-shadow: inset 0 0 80px rgba(255, 32, 92, 0.8), inset 0 0 16px rgba(255, 32, 92, 0.6);
+  transition: opacity 0.2s ease;
+  z-index: 4;
+}
+
+.danger-edge.active {
+  animation: dangerPulse 0.6s ease-in-out infinite alternate;
+}
+
+@keyframes dangerPulse {
+  from { opacity: 0.2; }
+  to { opacity: 0.82; }
+}
+
+/* ================= 頂部極簡街機 HUD ================= */
+.hud {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: calc(18px + env(safe-area-inset-top, 0px)) 24px 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.hud-left, .hud-right {
+  pointer-events: auto;
+}
+
+/* 左上角硬體儀表讀數（純文字＋左細豎線，無膠囊框） */
+.tech-readout {
+  border-left: 2px solid var(--theme-accent);
+  padding-left: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  transition: border-color 0.3s ease;
+}
+
+.readout-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  line-height: 1;
+}
+
+.bit-badge {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--theme-accent);
+  transition: color 0.3s ease, transform 0.2s ease;
+}
+
+.bit-badge.levelup {
+  transform: scale(1.2);
+}
+
+.sep {
+  color: rgba(255, 255, 255, 0.25);
+  font-size: 12px;
+}
+
+.synth-pill {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--text-main);
+  opacity: 0.82;
+  text-transform: uppercase;
+}
+
+.meta-row {
+  font-size: 11px;
+  color: var(--text-dim);
+  letter-spacing: 0.06em;
+}
+
+.meta-item strong {
+  color: var(--text-main);
+  font-weight: 600;
+}
+
+.meta-dot {
+  opacity: 0.35;
+}
+
+.bpm-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bpm-dot {
+  width: 6px;
+  height: 6px;
+  background: var(--theme-accent);
+  display: inline-block;
+  transition: transform 0.08s ease, background 0.3s ease;
+}
+
+.bpm-dot.beat {
+  transform: scale(1.7);
+  background: #ffffff;
+}
+
+/* 正上方純粹街機計分區 */
+.hud-center {
+  position: absolute;
+  left: 50%;
+  top: 16px;
+  transform: translateX(-50%);
+  text-align: center;
+  pointer-events: none;
+}
+
+.score-label {
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  color: var(--text-dim);
+  margin-bottom: 2px;
+}
+
+.score-value {
+  font-size: 42px;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+  transition: transform 0.1s ease, color 0.15s ease;
+}
+
+.score-value.bump {
+  transform: scale(1.12);
+  color: var(--theme-accent);
+}
+
+.bit-progress-wrap {
+  margin: 7px auto 0;
+  width: 156px;
+}
+
+.bit-progress-track {
+  width: 100%;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.bit-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--theme-accent);
+  transition: width 0.2s ease, background 0.3s ease;
+}
+
+.bit-progress-text {
+  margin-top: 5px;
+  font-size: 9.5px;
+  letter-spacing: 0.12em;
+  color: var(--text-dim);
+}
+
+.combo-badge {
+  display: inline-block;
+  margin-top: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--theme-accent);
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+.combo-badge.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.combo-badge.hot {
+  color: #ff2a85;
+}
+
+/* 右上角硬體微動開關（直角細框、hover 實心反白） */
+.hud-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 0;
+  border: 1px solid var(--line-dim);
+  background: rgba(5, 7, 12, 0.65);
+  color: var(--text-main);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.icon-btn:hover {
+  background: var(--text-main);
+  color: #05070c;
+  border-color: var(--text-main);
+}
+
+.icon-btn.muted {
+  color: rgba(255, 255, 255, 0.3);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+/* ================= 底部硬體合成器控制底欄 ================= */
+.bottom-hud {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 0 18px calc(18px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.synth-deck {
+  width: 320px;
+  max-width: 92vw;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+/* 8 格 Sequencer LED 步進刻度 */
+.bit-ladder {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 3px;
+}
+
+.ladder-node {
+  height: 18px;
+  display: grid;
+  place-items: center;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: rgba(255, 255, 255, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(5, 7, 12, 0.72);
+  transition: all 0.2s ease;
+}
+
+.ladder-node.unlocked {
+  color: rgba(255, 255, 255, 0.65);
+  border-color: rgba(255, 255, 255, 0.26);
+}
+
+.ladder-node.active {
+  color: #05070c;
+  background: var(--theme-accent);
+  border-color: var(--theme-accent);
+}
+
+/* 銳利方形硬體能量計量槽（取代圓角漸層大膠囊） */
+.overdrive-btn {
+  position: relative;
+  width: 100%;
+  height: 32px;
+  border-radius: 0;
+  border: 1px solid var(--line-mid);
+  background: rgba(5, 7, 12, 0.85);
+  overflow: hidden;
+  cursor: not-allowed;
+  transition: border-color 0.16s ease, transform 0.1s ease;
+}
+
+.overdrive-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0%;
+  background: var(--theme-accent);
+  opacity: 0.28;
+  transition: width 0.2s ease, background 0.3s ease;
+}
+
+.overdrive-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px;
+  height: 100%;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+}
+
+.overdrive-title {
+  font-weight: 700;
+}
+
+.overdrive-btn.ready {
+  cursor: pointer;
+  border-color: var(--theme-accent);
+}
+
+.overdrive-btn.ready .overdrive-fill {
+  opacity: 0.92;
+}
+
+.overdrive-btn.ready .overdrive-content {
+  color: #05070c;
+  font-weight: 700;
+}
+
+.overdrive-btn.ready:hover {
+  filter: brightness(1.12);
+}
+
+.overdrive-btn.ready:active {
+  transform: translateY(1px);
+}
+
+/* 行動端實體手感按鈕（加大熱區＋下沉與高亮回饋） */
+.touch-controls {
+  display: none;
+  width: 340px;
+  max-width: 94vw;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.touch-btn {
+  flex: 1;
+  height: 54px;
+  border-radius: 0;
+  border: 1px solid var(--line-mid);
+  background: rgba(6, 8, 14, 0.9);
+  color: var(--text-main);
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  transition: background 0.08s ease, color 0.08s ease, transform 0.08s ease, border-color 0.08s ease;
+}
+
+.touch-btn:active,
+.touch-btn.pressed {
+  background: var(--theme-accent);
+  color: #05070c;
+  border-color: var(--theme-accent);
+  transform: translateY(2px);
+}
+
+.touch-btn.turbo {
+  flex: 1.15;
+  border-color: rgba(255, 42, 133, 0.62);
+  color: #ff7ab0;
+}
+
+.touch-btn.turbo:active,
+.touch-btn.turbo.pressed {
+  background: #ff2a85;
+  color: #ffffff;
+  border-color: #ff2a85;
+}
+
+.mobile-guide {
+  display: none;
+}
+
+/* ================= 開始畫面：無厚重方框，開放式街機標題 ================= */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(4, 6, 11, 0.72);
+}
+
+.overlay.start-screen {
+  background: radial-gradient(circle at center, rgba(4, 6, 12, 0.18) 0%, rgba(4, 6, 12, 0.82) 100%);
+}
+
+.title-screen-inner {
+  width: 100%;
+  max-width: 520px;
+  height: 100%;
+  max-height: 760px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  text-align: center;
+  padding: 28px 0 14px;
+}
+
+.title-top {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.tech-tag {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.26em;
+  color: var(--theme-accent);
+  border-bottom: 1px solid var(--line-mid);
+  padding-bottom: 6px;
+}
+
+.game-title {
+  font-family: var(--font-display);
+  font-size: clamp(44px, 7vw, 66px);
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  color: #ffffff;
+  text-indent: 0.14em;
+}
+
+.subtitle {
+  font-size: 13px;
+  color: var(--text-dim);
+  letter-spacing: 0.08em;
+}
+
+.title-bottom {
+  width: 100%;
+  max-width: 360px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* 雙格精準模式切換軌 */
+.mode-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border: 1px solid var(--line-mid);
+  background: rgba(5, 7, 12, 0.84);
+}
+
+.mode-tab {
+  height: 40px;
+  border: none;
+  background: transparent;
+  color: var(--text-dim);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.mode-tab + .mode-tab {
+  border-left: 1px solid var(--line-dim);
+}
+
+.mode-tab:hover {
+  color: var(--text-main);
+}
+
+.mode-tab.active {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  box-shadow: inset 0 -2px 0 var(--theme-accent);
+}
+
+.tab-code {
+  font-size: 10px;
+  opacity: 0.55;
+}
+
+/* 主力街機實心切角按鍵（零彩虹漸層、極致高對比手感） */
+.arcade-cta {
+  width: 100%;
+  height: 56px;
+  border: none;
+  background: #ffffff;
+  color: #05070c;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+  transition: background 0.14s ease, transform 0.1s ease;
+}
+
+.arcade-cta.small {
+  height: 46px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+.cta-text {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+}
+
+.cta-sub {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0.65;
+  letter-spacing: 0.08em;
+}
+
+.arcade-cta:hover {
+  background: var(--theme-accent);
+}
+
+.arcade-cta:active {
+  transform: translateY(2px);
+}
+
+.controls-strip {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  padding-top: 6px;
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.c-div {
+  opacity: 0.25;
+}
+
+kbd {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  padding: 1px 5px;
+  border: 1px solid var(--line-mid);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-main);
+  margin-right: 2px;
+}
+
+/* ================= 暫停 / Game Over 硬派街機面板 ================= */
+.arcade-panel {
+  position: relative;
+  width: 100%;
+  background: var(--panel-bg);
+  border: 1px solid var(--line-mid);
+  padding: 22px 24px 24px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.82);
+}
+
+/* 四角街機機台準星折角 */
+.arcade-panel::before,
+.arcade-panel::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+}
+
+.arcade-panel::before {
+  background:
+    linear-gradient(to right, var(--theme-accent) 10px, transparent 10px) 0 0 / 100% 2px no-repeat,
+    linear-gradient(to bottom, var(--theme-accent) 10px, transparent 10px) 0 0 / 2px 100% no-repeat,
+    linear-gradient(to left, var(--theme-accent) 10px, transparent 10px) 100% 100% / 100% 2px no-repeat,
+    linear-gradient(to top, var(--theme-accent) 10px, transparent 10px) 100% 100% / 2px 100% no-repeat;
+}
+
+.compact-panel {
+  max-width: 340px;
+}
+
+.gameover-panel {
+  max-width: 400px;
+}
+
+.panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  color: var(--theme-accent);
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line-dim);
+  margin-bottom: 18px;
+}
+
+.blink-sq {
+  animation: blinkSq 1s steps(2, start) infinite;
+}
+
+@keyframes blinkSq {
+  to { visibility: hidden; }
+}
+
+.panel-title {
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  margin-bottom: 18px;
+  text-align: left;
+}
+
+.go-hero {
+  text-align: left;
+  margin-bottom: 18px;
+}
+
+.go-label {
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  color: var(--text-dim);
+  margin-bottom: 4px;
+}
+
+.go-score-num {
+  font-size: 52px;
+  line-height: 1;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: -0.02em;
+}
+
+.go-new-best {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 2px 8px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  background: var(--theme-accent);
+  color: #05070c;
+}
+
+/* 街機成績單表格 */
+.scoreboard-table {
+  border-top: 1px solid var(--line-dim);
+  border-bottom: 1px solid var(--line-dim);
+  margin-bottom: 20px;
+}
+
+.sb-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 9px 0;
+  font-size: 12px;
+}
+
+.sb-row + .sb-row {
+  border-top: 1px dashed rgba(255, 255, 255, 0.09);
+}
+
+.sb-k {
+  color: var(--text-dim);
+  letter-spacing: 0.12em;
+}
+
+.sb-v {
+  color: var(--text-main);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.panel-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.action-split {
+  display: grid;
+  grid-template-columns: 1.7fr 1fr;
+  gap: 8px;
+}
+
+.arcade-btn {
+  width: 100%;
+  height: 40px;
+  border-radius: 0;
+  border: 1px solid var(--line-mid);
+  background: transparent;
+  color: var(--text-main);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.arcade-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: #ffffff;
+}
+
+.arcade-btn.muted-btn {
+  color: var(--text-dim);
+  border-color: var(--line-dim);
+}
+
+.arcade-btn.muted-btn:hover {
+  color: #ffffff;
+  border-color: var(--line-mid);
+}
+
+/* ================= Toast ================= */
+.toast {
+  position: fixed;
+  top: 76px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  padding: 7px 14px;
+  background: #080b12;
+  border: 1px solid var(--theme-accent);
+  color: var(--theme-accent);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+}
+
+/* ================= Responsive ================= */
+@media (max-width: 720px) {
+  .hud {
+    padding: calc(12px + env(safe-area-inset-top, 0px)) 14px 8px;
+  }
+  .tech-readout {
+    padding-left: 9px;
+    gap: 4px;
+  }
+  .bit-badge {
+    font-size: 12.5px;
+  }
+  .synth-pill {
+    font-size: 10px;
+  }
+  .meta-row {
+    font-size: 10px;
+  }
+  .icon-btn {
+    width: 32px;
+    height: 32px;
+  }
+  .hud-center {
+    top: calc(58px + env(safe-area-inset-top, 0px));
+    width: 100%;
+  }
+  .score-value {
+    font-size: 38px;
+  }
+  .bit-progress-wrap {
+    width: 148px;
+  }
+  .synth-deck {
+    width: 340px;
+    max-width: 94vw;
+  }
+  .touch-controls {
+    display: flex;
+  }
+  .desktop-guide {
+    display: none;
+  }
+  .mobile-guide {
+    display: flex;
+  }
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .touch-controls {
+    display: flex;
+  }
+  .desktop-guide {
+    display: none;
+  }
+  .mobile-guide {
+    display: flex;
+  }
+}
