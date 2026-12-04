@@ -2551,6 +2551,10 @@
   els.btnShareCard.addEventListener('click', exportShareCard);
 
   els.btnOpenLeaderboard.addEventListener('click', () => openLeaderboard(state.mode));
+  const btnCornerRankings = document.getElementById('btnCornerRankings');
+  if (btnCornerRankings) {
+    btnCornerRankings.addEventListener('click', () => openLeaderboard(state.mode));
+  }
   els.btnViewRankingsGo.addEventListener('click', () => openLeaderboard(state.mode));
   els.btnCloseLeaderboard.addEventListener('click', closeLeaderboard);
   els.btnCloseLbBottom.addEventListener('click', closeLeaderboard);

@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Orbitron:wght@600;700;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=7" />
+  <link rel="stylesheet" href="style.css?v=8" />
 </head>
 <body>
   <div id="app" data-bit="1">
@@ -117,6 +117,10 @@
 
     <!-- 開始畫面：無厚重盒子，直接讓背景六角透出呼吸的街機主畫面 -->
     <section id="startOverlay" class="overlay start-screen">
+      <button class="corner-rank-btn mono" id="btnCornerRankings" aria-label="開啟全球排行榜">
+        <span class="rank-dot"></span>
+        <span>RANKINGS // 全球榜</span>
+      </button>
       <div class="title-screen-inner">
         <div class="title-top">
           <div class="tech-tag mono">SYNTH-ARCADE // 01→128 BIT</div>
@@ -288,7 +292,7 @@
     <div id="toast" class="toast mono hidden"></div>
   </div>
 
-  <script src="audio-haptics.js?v=7"></script>
-  <script src="game.js?v=7"></script>
+  <script src="audio-haptics.js?v=8"></script>
+  <script src="game.js?v=8"></script>
 </body>
 </html>

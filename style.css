@@ -518,6 +518,37 @@ html, body {
   background: radial-gradient(circle at center, rgba(4, 6, 12, 0.18) 0%, rgba(4, 6, 12, 0.82) 100%);
 }
 
+.corner-rank-btn {
+  position: fixed;
+  top: calc(18px + env(safe-area-inset-top, 0px));
+  right: 22px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--theme-accent);
+  background: rgba(6, 9, 16, 0.86);
+  color: var(--theme-accent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  z-index: 25;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.corner-rank-btn:hover {
+  background: var(--theme-accent);
+  color: #05070c;
+}
+
+.rank-dot {
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+}
+
 .title-screen-inner {
   width: 100%;
   max-width: 520px;
