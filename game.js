@@ -214,26 +214,37 @@
   ];
 
   function formatBitLabel(bits) {
+    if (bits >= 1073741824) return `${Math.round(bits / 1073741824)}G-BIT`;
     if (bits >= 1048576) return `${Math.round(bits / 1048576)}M-BIT`;
     if (bits >= 1024) return `${Math.round(bits / 1024)}K-BIT`;
     return `${bits}-BIT`;
   }
 
   function formatBitShort(bits) {
+    if (bits >= 1073741824) return `${Math.round(bits / 1073741824)}GB`;
     if (bits >= 1048576) return `${Math.round(bits / 1048576)}MB`;
     if (bits >= 1024) return `${Math.round(bits / 1024)}KB`;
     return `${bits}B`;
   }
 
+  const stageScoreCache = BIT_STAGES.map((s) => s.minScore);
   function getScoreForStage(idx) {
-    if (idx < BIT_STAGES.length) return BIT_STAGES[idx].minScore;
-    // 128-BIT(3500) -> 256-BIT(4700) -> 512-BIT(6100) -> 1K-BIT(7700) -> 2K-BIT(9500) ... 持續擴展不設上限
-    const oc = idx - (BIT_STAGES.length - 1); // 1, 2, 3...
-    let score = BIT_STAGES[BIT_STAGES.length - 1].minScore;
-    for (let k = 1; k <= oc; k++) {
-      score += 1000 + Math.min(1200, k * 200);
+    if (idx < stageScoreCache.length) return stageScoreCache[idx];
+    // 128-BIT(3500) -> 256B(4700) -> 512B(6100) -> 1KB(7700) -> 2KB(9500) -> 4KB(11500)
+    // 超過 4K-BIT 後改為 1.45x 等比平滑成長，一路暢通至百萬／千萬／億分零卡頓！
+    while (stageScoreCache.length <= idx) {
+      const k = stageScoreCache.length - (BIT_STAGES.length - 1); // 1, 2, 3...
+      const prev = stageScoreCache[stageScoreCache.length - 1];
+      let step;
+      if (k <= 5) {
+        step = 1000 + k * 200;
+      } else {
+        const prevStep = prev - stageScoreCache[stageScoreCache.length - 2];
+        step = Math.round((prevStep * 1.45) / 100) * 100;
+      }
+      stageScoreCache.push(prev + step);
     }
-    return score;
+    return stageScoreCache[idx];
   }
 
   // 對循環第 2 輪以上的超頻維度進行 HSL 色相平移，讓顏色永遠有新鮮感
@@ -522,7 +533,7 @@
     const cycleNum = Math.floor((oc - 1) / OVERCLOCK_THEMES.length);
     const base = OVERCLOCK_THEMES[themeIdx];
     const hueShift = cycleNum * 65;
-    const bits = Math.min(1048576, 128 * Math.pow(2, oc));
+    const bits = Math.min(1073741824, 128 * Math.pow(2, Math.min(23, oc)));
 
     const palette = hueShift === 0
       ? base.palette
@@ -2818,7 +2829,8 @@
     sCtx.fillText(`${stage.label} · ${stage.name}`, W / 2, 395);
 
     sCtx.fillStyle = '#FFFFFF';
-    sCtx.font = "700 132px 'JetBrains Mono', monospace";
+    const scoreFontPx = state.score >= 10000000 ? 88 : (state.score >= 1000000 ? 108 : 132);
+    sCtx.font = `700 ${scoreFontPx}px 'JetBrains Mono', monospace`;
     sCtx.fillText(state.score.toLocaleString(), W / 2, 520);
 
     const cards = [

@@ -217,11 +217,12 @@ button {
 }
 
 .score-value {
-  font-size: 42px;
+  font-size: clamp(28px, 6vw, 42px);
   line-height: 1.05;
   font-weight: 700;
   letter-spacing: -0.02em;
   color: #ffffff;
+  white-space: nowrap;
   transition: transform 0.1s ease, color 0.14s ease;
 }
 
@@ -933,10 +934,11 @@ kbd {
 }
 
 .go-score-num {
-  font-size: 50px;
+  font-size: clamp(32px, 9.5vw, 50px);
   line-height: 1.05;
   font-weight: 700;
   color: #ffffff;
+  white-space: nowrap;
 }
 
 .go-new-best {
@@ -1227,7 +1229,7 @@ kbd {
 
 .lb-table-head {
   display: grid;
-  grid-template-columns: 40px 1fr 56px 86px;
+  grid-template-columns: 36px 1fr 56px minmax(98px, auto);
   padding: 6px 10px;
   font-size: 11px;
   color: var(--text-muted);
@@ -1258,7 +1260,7 @@ kbd {
 
 .lb-row {
   display: grid;
-  grid-template-columns: 40px 1fr 56px 86px;
+  grid-template-columns: 36px 1fr 56px minmax(98px, auto);
   align-items: center;
   padding: 9px 10px;
   font-size: 13px;
@@ -1310,6 +1312,7 @@ kbd {
   text-align: right;
   font-weight: 700;
   color: #ffffff;
+  white-space: nowrap;
 }
 
 .lb-empty {

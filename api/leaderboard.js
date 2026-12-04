@@ -221,17 +221,33 @@ module.exports = async function handler(req, res) {
       const score = Math.floor(Number(body.score) || 0);
       const maxBits = Math.floor(Number(body.maxBits) || 1);
       const sides = sanitizeSides(body.sides);
-      const maxCombo = Math.max(1, Math.min(99, Math.floor(Number(body.maxCombo) || 1)));
-      const cleared = Math.max(0, Math.min(20000, Math.floor(Number(body.cleared) || 0)));
-      const elapsedSec = Math.max(1, Math.min(7200, Math.floor(Number(body.elapsedSec) || 1)));
+      const maxCombo = Math.max(1, Math.min(9999, Math.floor(Number(body.maxCombo) || 1)));
+      const cleared = Math.max(0, Math.min(500000, Math.floor(Number(body.cleared) || 0)));
+      const elapsedSec = Math.max(1, Math.min(86400, Math.floor(Number(body.elapsedSec) || 1)));
 
-      const isPowerOfTwoBit = maxBits >= 1 && maxBits <= 1048576 && (maxBits & (maxBits - 1)) === 0;
+      const isPowerOfTwoBit = Number.isInteger(maxBits)
+        && maxBits >= 1
+        && maxBits <= 1073741824
+        && (maxBits & (maxBits - 1)) === 0;
       const safeBits = isPowerOfTwoBit ? maxBits : 1;
-      if (score <= 0 || score > 500000) {
+
+      // 爽感破千萬版反作弊檢查：放寬硬上限至 9.99 億，改以「消除顆數 × 最高連擊 × 存活時間」動態檢核合理性
+      if (score <= 0 || score > 999999999) {
         return sendJson(res, 400, { ok: false, error: 'INVALID_SCORE' });
       }
       if (score > 1500 && cleared < 6) {
         return sendJson(res, 400, { ok: false, error: 'INVALID_RUN' });
+      }
+      if (maxCombo > cleared + 5) {
+        return sendJson(res, 400, { ok: false, error: 'INVALID_COMBO' });
+      }
+      if (cleared > elapsedSec * 25 + 80) {
+        return sendJson(res, 400, { ok: false, error: 'INVALID_PACE' });
+      }
+      const maxReasonablePerBlock = 260 * (1 + maxCombo * 0.45) * 4.5;
+      const maxReasonableScore = Math.max(5000, Math.ceil(cleared * maxReasonablePerBlock + 5000));
+      if (score > maxReasonableScore) {
+        return sendJson(res, 400, { ok: false, error: 'SCORE_OUT_OF_RANGE' });
       }
 
       const entryId = `${nowMs.toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
