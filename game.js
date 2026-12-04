@@ -2584,6 +2584,28 @@
 
   applyThemeToDOM(BIT_STAGES[3]);
 
+  // 靜默進站監控回報（僅正式線上網域且同分頁 session 只發一次，完全不阻塞畫面）
+  (function pingVisitMonitor() {
+    try {
+      const host = window.location.hostname;
+      if (host === '127.0.0.1' || host === 'localhost') return;
+      if (sessionStorage.getItem('neonhex_visit_sent')) return;
+      sessionStorage.setItem('neonhex_visit_sent', '1');
+      const apiUrl = host.endsWith('vercel.app')
+        ? '/api/visit'
+        : 'https://neon-hex-bits.vercel.app/api/visit';
+      fetch(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        keepalive: true,
+        body: JSON.stringify({
+          referrer: document.referrer || '',
+          screen: `${window.screen.width}x${window.screen.height}`
+        })
+      }).catch(() => {});
+    } catch (_) {}
+  })();
+
   // ================= 主循環啟動 =================
   let lastTs = performance.now();
   function loop(now) {

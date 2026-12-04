@@ -99,6 +99,45 @@ function sendJson(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
+async function notifyDiscordLeaderboard({ req, mode, date, entry, rank }) {
+  const webhookUrl = process.env.DISCORD_WEBHOOK_URL || '';
+  if (!webhookUrl) return;
+  try {
+    const country = String(req.headers['x-vercel-ip-country'] || '??');
+    const modeLabel = mode === 'daily' ? `DAILY 今日榜 (${date})` : 'ARCADE 全球總榜';
+    const isTop1 = rank === 1;
+    const rankStr = rank ? `#${String(rank).padStart(2, '0')} GLOBAL` : 'ON BOARD';
+
+    await fetch(webhookUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        username: 'NEON HEX MONITOR',
+        embeds: [
+          {
+            title: isTop1
+              ? `👑 新王誕生！${entry.name} 奪下 ${rankStr}！`
+              : `🏆 全球榜單新紀錄：${entry.name} (${rankStr})`,
+            url: 'https://neon-hex-bits.vercel.app/',
+            color: isTop1 ? 0xfde047 : 0x00ff94,
+            fields: [
+              { name: '🏅 分數', value: `**${Number(entry.score).toLocaleString()}**`, inline: true },
+              { name: '⚡ 最高位元', value: `${entry.maxBits}-BIT`, inline: true },
+              { name: '🔥 最高連擊', value: `x${entry.maxCombo}`, inline: true },
+              { name: '📋 榜單模式', value: modeLabel, inline: true },
+              { name: '📍 玩家地區', value: country, inline: true }
+            ],
+            footer: { text: 'NEON HEX // BITS · LIVE CLOUD LEADERBOARD' },
+            timestamp: new Date().toISOString()
+          }
+        ]
+      })
+    });
+  } catch (_) {
+    // 推播失敗不影響玩家正常上榜
+  }
+}
+
 module.exports = async function handler(req, res) {
   if (req.method === 'OPTIONS') {
     return sendJson(res, 200, { ok: true });
@@ -191,6 +230,17 @@ module.exports = async function handler(req, res) {
       await saveBoard(cfg, key, trimmed, mode === 'daily');
 
       const rank = trimmed.findIndex((item) => item.id === activeId) + 1;
+
+      // 玩家創新紀錄上榜時，同步推播通知到 Discord 手機端
+      if (improved) {
+        await notifyDiscordLeaderboard({
+          req,
+          mode,
+          date,
+          entry: newEntry,
+          rank: rank > 0 ? rank : null
+        });
+      }
 
       return sendJson(res, 200, {
         ok: true,
