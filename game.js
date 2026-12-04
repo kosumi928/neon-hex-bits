@@ -1,32 +1,46 @@
 /**
- * NEON HEX // BITS — 1-BIT 至 128-BIT 音色與視覺外觀全面進化核心引擎
- * 100% 原創程式碼・8 大專屬合成器音色・8 大視覺時代材質與即時音頻反應爐
+ * NEON HEX // BITS — 通用 3/4/5/6 邊形節拍進化引擎
+ * 支援 osu! 風格 Approach Ring 節拍逼近圈、300/100 踩拍判定、高分流暢特效與 8 大 BIT 視覺音色
  */
 (() => {
   'use strict';
 
-  // ================= 8 大 BIT 視覺時代 & 音色關卡定義 =================
+  // ================= 多邊形難度與專屬手感設定 (3 / 4 / 5 / 6 邊形) =================
+  const SHAPE_PRESETS = {
+    3: {
+      sides: 3, name: '三邊形', diff: '入門',
+      speedScale: 0.86, spawnScale: 1.08, maxStack: 6, maxColors: 3,
+      coreRatio: 0.31, inset: 0.052, stiffness: 450, damping: 28,
+      doubleScale: 0.35, wildBonus: 0.03, perfectBonus: 0.015, twinOppositeChance: 0
+    },
+    4: {
+      sides: 4, name: '四邊形', diff: '簡單',
+      speedScale: 0.92, spawnScale: 1.04, maxStack: 7, maxColors: 4,
+      coreRatio: 0.31, inset: 0.032, stiffness: 420, damping: 27,
+      doubleScale: 0.72, wildBonus: 0.015, perfectBonus: 0.015, twinOppositeChance: 0.38
+    },
+    5: {
+      sides: 5, name: '五邊形', diff: '進階',
+      speedScale: 0.97, spawnScale: 1.00, maxStack: 8, maxColors: 5,
+      coreRatio: 0.295, inset: 0.024, stiffness: 400, damping: 26,
+      doubleScale: 0.88, wildBonus: 0.01, perfectBonus: 0.03, twinOppositeChance: 0
+    },
+    6: {
+      sides: 6, name: '六邊形', diff: '經典',
+      speedScale: 1.00, spawnScale: 1.00, maxStack: 8, maxColors: 5,
+      coreRatio: 0.285, inset: 0.022, stiffness: 380, damping: 26,
+      doubleScale: 1.00, wildBonus: 0, perfectBonus: 0, twinOppositeChance: 0
+    }
+  };
+
+  // ================= 8 大 BIT 視覺時代 & 音色關卡定義（明快起手、流暢長線推進） =================
   const BIT_STAGES = [
     {
-      tier: 0,
-      bits: 1,
-      label: '1-BIT',
-      name: 'MONO',
-      synthLabel: '♪ 1-BIT BEEPER',
-      minScore: 0,
-      bpm: 112,
-      speedFactor: 0.84,
-      spawnInterval: 1.92,
-      doubleChance: 0.08,
-      colorCount: 3,
-      wildChance: 0,
-      style: 'mono1bit',
-      accent: '#FFFFFF',
-      secondary: '#9CA3AF',
-      bgInner: [22, 24, 30],
-      bgMid: '#07080B',
-      bgOuter: '#020204',
-      gridColor: 'rgba(255, 255, 255, 0.08)',
+      tier: 0, bits: 1, label: '1-BIT', name: 'MONO', synthLabel: '1-BIT BEEPER',
+      minScore: 0, bpm: 116, speedFactor: 0.80, spawnInterval: 1.72, doubleChance: 0.06,
+      colorCount: 3, wildChance: 0, style: 'mono1bit',
+      accent: '#FFFFFF', secondary: '#9CA3AF',
+      bgInner: [22, 24, 30], bgMid: '#07080B', bgOuter: '#020204', gridColor: 'rgba(255, 255, 255, 0.08)',
       palette: [
         { hex: '#FFFFFF', light: '#FFFFFF', dark: '#CFD6E0', glow: 'rgba(255,255,255,0.45)', pattern: 'solid' },
         { hex: '#9BA5B4', light: '#CBD5E1', dark: '#525B68', glow: 'rgba(180,190,205,0.35)', pattern: 'stripe' },
@@ -36,25 +50,11 @@
       ]
     },
     {
-      tier: 1,
-      bits: 2,
-      label: '2-BIT',
-      name: 'GAMEBOY',
-      synthLabel: '♪ DMG PULSE',
-      minScore: 80,
-      bpm: 118,
-      speedFactor: 0.96,
-      spawnInterval: 1.68,
-      doubleChance: 0.15,
-      colorCount: 4,
-      wildChance: 0.02,
-      style: 'lcd2bit',
-      accent: '#C4F042',
-      secondary: '#4E8C2B',
-      bgInner: [16, 42, 18],
-      bgMid: '#081709',
-      bgOuter: '#030A04',
-      gridColor: 'rgba(155, 188, 15, 0.12)',
+      tier: 1, bits: 2, label: '2-BIT', name: 'GAMEBOY', synthLabel: 'DMG PULSE',
+      minScore: 130, bpm: 122, speedFactor: 0.90, spawnInterval: 1.56, doubleChance: 0.13,
+      colorCount: 4, wildChance: 0.03, style: 'lcd2bit',
+      accent: '#C4F042', secondary: '#4E8C2B',
+      bgInner: [16, 42, 18], bgMid: '#081709', bgOuter: '#030A04', gridColor: 'rgba(155, 188, 15, 0.12)',
       palette: [
         { hex: '#C4F042', light: '#E9FF9E', dark: '#7CA818', glow: 'rgba(196,240,66,0.55)', pattern: 'solid' },
         { hex: '#52B788', light: '#95D5B2', dark: '#2D6A4F', glow: 'rgba(82,183,136,0.5)', pattern: 'stripe' },
@@ -64,25 +64,11 @@
       ]
     },
     {
-      tier: 2,
-      bits: 4,
-      label: '4-BIT',
-      name: 'ARCADE',
-      synthLabel: '♪ NES CHIPTUNE',
-      minScore: 200,
-      bpm: 124,
-      speedFactor: 1.08,
-      spawnInterval: 1.50,
-      doubleChance: 0.22,
-      colorCount: 4,
-      wildChance: 0.03,
-      style: 'arcade4bit',
-      accent: '#FACC15',
-      secondary: '#FF3B5C',
-      bgInner: [22, 20, 56],
-      bgMid: '#0B0A1F',
-      bgOuter: '#040410',
-      gridColor: 'rgba(56, 189, 248, 0.11)',
+      tier: 2, bits: 4, label: '4-BIT', name: 'ARCADE', synthLabel: 'NES CHIPTUNE',
+      minScore: 340, bpm: 128, speedFactor: 1.00, spawnInterval: 1.42, doubleChance: 0.20,
+      colorCount: 4, wildChance: 0.04, style: 'arcade4bit',
+      accent: '#FACC15', secondary: '#FF3B5C',
+      bgInner: [22, 20, 56], bgMid: '#0B0A1F', bgOuter: '#040410', gridColor: 'rgba(56, 189, 248, 0.11)',
       palette: [
         { hex: '#FF3B5C', light: '#FF8FA3', dark: '#99112A', glow: 'rgba(255,59,92,0.62)' },
         { hex: '#38BDF8', light: '#BAE6FD', dark: '#0369A1', glow: 'rgba(56,189,248,0.62)' },
@@ -92,25 +78,11 @@
       ]
     },
     {
-      tier: 3,
-      bits: 8,
-      label: '8-BIT',
-      name: 'FM CHIP',
-      synthLabel: '♪ FM BELL SYNTH',
-      minScore: 380,
-      bpm: 130,
-      speedFactor: 1.20,
-      spawnInterval: 1.34,
-      doubleChance: 0.30,
-      colorCount: 4,
-      wildChance: 0.05,
-      style: 'fm8bit',
-      accent: '#00F0FF',
-      secondary: '#FF2A85',
-      bgInner: [12, 28, 52],
-      bgMid: '#070B1A',
-      bgOuter: '#03050C',
-      gridColor: 'rgba(0, 240, 255, 0.13)',
+      tier: 3, bits: 8, label: '8-BIT', name: 'FM CHIP', synthLabel: 'FM BELL SYNTH',
+      minScore: 660, bpm: 134, speedFactor: 1.12, spawnInterval: 1.28, doubleChance: 0.26,
+      colorCount: 4, wildChance: 0.05, style: 'fm8bit',
+      accent: '#00F0FF', secondary: '#FF66AB',
+      bgInner: [12, 28, 52], bgMid: '#070B1A', bgOuter: '#03050C', gridColor: 'rgba(0, 240, 255, 0.13)',
       palette: [
         { hex: '#00F0FF', light: '#A6FAFF', dark: '#00738A', glow: 'rgba(0,240,255,0.74)' },
         { hex: '#FF2A85', light: '#FF94C2', dark: '#8C0D44', glow: 'rgba(255,42,133,0.74)' },
@@ -120,25 +92,11 @@
       ]
     },
     {
-      tier: 4,
-      bits: 16,
-      label: '16-BIT',
-      name: 'SYNTHWAVE',
-      synthLabel: '♪ ANALOG PAD',
-      minScore: 620,
-      bpm: 136,
-      speedFactor: 1.34,
-      spawnInterval: 1.20,
-      doubleChance: 0.38,
-      colorCount: 5,
-      wildChance: 0.06,
-      style: 'synth16bit',
-      accent: '#FF2A85',
-      secondary: '#FF8A00',
-      bgInner: [52, 14, 68],
-      bgMid: '#150726',
-      bgOuter: '#07020F',
-      gridColor: 'rgba(255, 42, 133, 0.15)',
+      tier: 4, bits: 16, label: '16-BIT', name: 'SYNTHWAVE', synthLabel: 'ANALOG PAD',
+      minScore: 1100, bpm: 140, speedFactor: 1.24, spawnInterval: 1.16, doubleChance: 0.32,
+      colorCount: 5, wildChance: 0.06, style: 'synth16bit',
+      accent: '#FF66AB', secondary: '#FF8A00',
+      bgInner: [52, 14, 68], bgMid: '#150726', bgOuter: '#07020F', gridColor: 'rgba(255, 102, 171, 0.15)',
       palette: [
         { hex: '#FF1E8E', light: '#FF9AD0', dark: '#7A0045', glow: 'rgba(255,30,142,0.8)' },
         { hex: '#FF8A00', light: '#FFD180', dark: '#944300', glow: 'rgba(255,138,0,0.8)' },
@@ -148,25 +106,11 @@
       ]
     },
     {
-      tier: 5,
-      bits: 32,
-      label: '32-BIT',
-      name: 'ACID RAVE',
-      synthLabel: '♪ TB-303 ACID',
-      minScore: 950,
-      bpm: 142,
-      speedFactor: 1.48,
-      spawnInterval: 1.06,
-      doubleChance: 0.45,
-      colorCount: 5,
-      wildChance: 0.08,
-      style: 'acid32bit',
-      accent: '#C084FC',
-      secondary: '#00F0FF',
-      bgInner: [34, 12, 74],
-      bgMid: '#0A0518',
-      bgOuter: '#04020A',
-      gridColor: 'rgba(192, 132, 252, 0.16)',
+      tier: 5, bits: 32, label: '32-BIT', name: 'ACID RAVE', synthLabel: 'TB-303 ACID',
+      minScore: 1700, bpm: 146, speedFactor: 1.36, spawnInterval: 1.05, doubleChance: 0.38,
+      colorCount: 5, wildChance: 0.08, style: 'acid32bit',
+      accent: '#C084FC', secondary: '#00F0FF',
+      bgInner: [34, 12, 74], bgMid: '#0A0518', bgOuter: '#04020A', gridColor: 'rgba(192, 132, 252, 0.16)',
       palette: [
         { hex: '#00F0FF', light: '#E0FFFF', dark: '#005F80', glow: 'rgba(0,240,255,0.85)' },
         { hex: '#F43F5E', light: '#FECDD3', dark: '#881337', glow: 'rgba(244,63,94,0.85)' },
@@ -176,25 +120,11 @@
       ]
     },
     {
-      tier: 6,
-      bits: 64,
-      label: '64-BIT',
-      name: 'LIQUID D&B',
-      synthLabel: '♪ LIQUID D&B',
-      minScore: 1400,
-      bpm: 152,
-      speedFactor: 1.62,
-      spawnInterval: 0.94,
-      doubleChance: 0.52,
-      colorCount: 5,
-      wildChance: 0.09,
-      style: 'dnb64bit',
-      accent: '#00FF94',
-      secondary: '#00E5FF',
-      bgInner: [14, 46, 60],
-      bgMid: '#060D1A',
-      bgOuter: '#02040A',
-      gridColor: 'rgba(0, 255, 148, 0.18)',
+      tier: 6, bits: 64, label: '64-BIT', name: 'LIQUID D&B', synthLabel: 'LIQUID D&B',
+      minScore: 2500, bpm: 152, speedFactor: 1.48, spawnInterval: 0.94, doubleChance: 0.45,
+      colorCount: 5, wildChance: 0.09, style: 'dnb64bit',
+      accent: '#00FF94', secondary: '#00E5FF',
+      bgInner: [14, 46, 60], bgMid: '#060D1A', bgOuter: '#02040A', gridColor: 'rgba(0, 255, 148, 0.18)',
       palette: [
         { hex: '#00FF94', light: '#E0FFF2', dark: '#007A47', glow: 'rgba(0,255,148,0.9)' },
         { hex: '#00E5FF', light: '#E0FBFF', dark: '#006A7A', glow: 'rgba(0,229,255,0.9)' },
@@ -204,25 +134,11 @@
       ]
     },
     {
-      tier: 7,
-      bits: 128,
-      label: '128-BIT',
-      name: 'SINGULARITY',
-      synthLabel: '♪ CELESTIAL HYPER',
-      minScore: 2100,
-      bpm: 162,
-      speedFactor: 1.78,
-      spawnInterval: 0.82,
-      doubleChance: 0.60,
-      colorCount: 5,
-      wildChance: 0.12,
-      style: 'singularity128bit',
-      accent: '#FDE047',
-      secondary: '#38BDF8',
-      bgInner: [52, 42, 16],
-      bgMid: '#0B0914',
-      bgOuter: '#020207',
-      gridColor: 'rgba(253, 224, 71, 0.18)',
+      tier: 7, bits: 128, label: '128-BIT', name: 'SINGULARITY', synthLabel: 'CELESTIAL HYPER',
+      minScore: 3500, bpm: 160, speedFactor: 1.62, spawnInterval: 0.84, doubleChance: 0.52,
+      colorCount: 5, wildChance: 0.12, style: 'singularity128bit',
+      accent: '#FDE047', secondary: '#38BDF8',
+      bgInner: [52, 42, 16], bgMid: '#0B0914', bgOuter: '#020207', gridColor: 'rgba(253, 224, 71, 0.18)',
       palette: [
         { hex: '#FDE047', light: '#FFFBEB', dark: '#A16207', glow: 'rgba(253,224,71,0.95)' },
         { hex: '#38BDF8', light: '#F0F9FF', dark: '#0369A1', glow: 'rgba(56,189,248,0.95)' },
@@ -232,6 +148,120 @@
       ]
     }
   ];
+
+  // ================= 突破 128-BIT 無限超頻維度（256-BIT / 512-BIT / 1K-BIT / 2K-BIT / 4K-BIT... 永不封頂！） =================
+  const OVERCLOCK_THEMES = [
+    {
+      name: 'HYPERNOVA', synthLabel: 'PSYTRANCE ROLL', style: 'hypernova',
+      accent: '#FF5E3A', secondary: '#FFD60A',
+      bgInner: [68, 20, 14], bgMid: '#180608', bgOuter: '#060103', gridColor: 'rgba(255, 94, 58, 0.2)',
+      palette: [
+        { hex: '#FF5E3A', light: '#FFD1C2', dark: '#991B00', glow: 'rgba(255,94,58,0.95)' },
+        { hex: '#FFD60A', light: '#FFF9CC', dark: '#9E7B00', glow: 'rgba(255,214,10,0.95)' },
+        { hex: '#FF2A85', light: '#FFD1E5', dark: '#8A003F', glow: 'rgba(255,42,133,0.95)' },
+        { hex: '#38BDF8', light: '#E0F2FE', dark: '#0369A1', glow: 'rgba(56,189,248,0.95)' },
+        { hex: '#FB923C', light: '#FFEDD5', dark: '#9A3412', glow: 'rgba(251,146,60,0.95)' }
+      ]
+    },
+    {
+      name: 'CYBER AURORA', synthLabel: 'FUTURE BASS', style: 'aurora',
+      accent: '#2DD4BF', secondary: '#A78BFA',
+      bgInner: [12, 54, 58], bgMid: '#051521', bgOuter: '#02060D', gridColor: 'rgba(45, 212, 191, 0.2)',
+      palette: [
+        { hex: '#2DD4BF', light: '#CCFBF1', dark: '#0F766E', glow: 'rgba(45,212,191,0.95)' },
+        { hex: '#A78BFA', light: '#EDE9FE', dark: '#5B21B6', glow: 'rgba(167,139,250,0.95)' },
+        { hex: '#34D399', light: '#D1FAE5', dark: '#065F46', glow: 'rgba(52,211,153,0.95)' },
+        { hex: '#F472B6', light: '#FCE7F3', dark: '#9D174D', glow: 'rgba(244,114,182,0.95)' },
+        { hex: '#60A5FA', light: '#DBEAFE', dark: '#1D4ED8', glow: 'rgba(96,165,250,0.95)' }
+      ]
+    },
+    {
+      name: 'QUANTUM VOID', synthLabel: 'QUANTUM PULSE', style: 'quantum',
+      accent: '#E879F9', secondary: '#22D3EE',
+      bgInner: [46, 12, 62], bgMid: '#0B0414', bgOuter: '#030106', gridColor: 'rgba(232, 121, 249, 0.2)',
+      palette: [
+        { hex: '#22D3EE', light: '#CFFAFE', dark: '#0E7490', glow: 'rgba(34,211,238,0.95)' },
+        { hex: '#E879F9', light: '#FAE8FF', dark: '#86198F', glow: 'rgba(232,121,249,0.95)' },
+        { hex: '#FFFFFF', light: '#FFFFFF', dark: '#94A3B8', glow: 'rgba(255,255,255,0.9)' },
+        { hex: '#FB7185', light: '#FFE4E6', dark: '#9F1239', glow: 'rgba(251,113,133,0.95)' },
+        { hex: '#FACC15', light: '#FEF9C3', dark: '#854D0E', glow: 'rgba(250,204,21,0.95)' }
+      ]
+    },
+    {
+      name: 'PRISM MATRIX', synthLabel: 'PRISM SYMPHONY', style: 'prism',
+      accent: '#38BDF8', secondary: '#F472B6',
+      bgInner: [26, 36, 68], bgMid: '#090A1C', bgOuter: '#020208', gridColor: 'rgba(255, 255, 255, 0.2)',
+      palette: [
+        { hex: '#FF4D6D', light: '#FFCCD5', dark: '#800F2F', glow: 'rgba(255,77,109,0.95)' },
+        { hex: '#00F5D4', light: '#CCFFF8', dark: '#006E60', glow: 'rgba(0,245,212,0.95)' },
+        { hex: '#FEE440', light: '#FFF9CC', dark: '#8A7900', glow: 'rgba(254,228,64,0.95)' },
+        { hex: '#9B5DE5', light: '#E9D8FD', dark: '#4A1D96', glow: 'rgba(155,93,229,0.95)' },
+        { hex: '#00BBF9', light: '#CCEEFF', dark: '#005A7A', glow: 'rgba(0,187,249,0.95)' }
+      ]
+    },
+    {
+      name: 'OMEGA ASCENSION', synthLabel: 'HYPER TRANCE', style: 'omega',
+      accent: '#FEF08A', secondary: '#C084FC',
+      bgInner: [60, 48, 22], bgMid: '#110D1C', bgOuter: '#030208', gridColor: 'rgba(254, 240, 138, 0.22)',
+      palette: [
+        { hex: '#FEF08A', light: '#FFFFFF', dark: '#A16207', glow: 'rgba(254,240,138,0.98)' },
+        { hex: '#C084FC', light: '#F3E8FF', dark: '#6B21A8', glow: 'rgba(192,132,252,0.95)' },
+        { hex: '#7DD3FC', light: '#F0F9FF', dark: '#0369A1', glow: 'rgba(125,211,252,0.95)' },
+        { hex: '#F9A8D4', light: '#FDF2F8', dark: '#9D174D', glow: 'rgba(249,168,212,0.95)' },
+        { hex: '#6EE7B7', light: '#ECFDF5', dark: '#047857', glow: 'rgba(110,231,183,0.95)' }
+      ]
+    }
+  ];
+
+  function formatBitLabel(bits) {
+    if (bits >= 1048576) return `${Math.round(bits / 1048576)}M-BIT`;
+    if (bits >= 1024) return `${Math.round(bits / 1024)}K-BIT`;
+    return `${bits}-BIT`;
+  }
+
+  function formatBitShort(bits) {
+    if (bits >= 1048576) return `${Math.round(bits / 1048576)}MB`;
+    if (bits >= 1024) return `${Math.round(bits / 1024)}KB`;
+    return `${bits}B`;
+  }
+
+  function getScoreForStage(idx) {
+    if (idx < BIT_STAGES.length) return BIT_STAGES[idx].minScore;
+    // 128-BIT(3500) -> 256-BIT(4700) -> 512-BIT(6100) -> 1K-BIT(7700) -> 2K-BIT(9500) ... 持續擴展不設上限
+    const oc = idx - (BIT_STAGES.length - 1); // 1, 2, 3...
+    let score = BIT_STAGES[BIT_STAGES.length - 1].minScore;
+    for (let k = 1; k <= oc; k++) {
+      score += 1000 + Math.min(1200, k * 200);
+    }
+    return score;
+  }
+
+  // 對循環第 2 輪以上的超頻維度進行 HSL 色相平移，讓顏色永遠有新鮮感
+  function shiftHexHue(hex, deg) {
+    if (!deg || !hex.startsWith('#') || hex.length !== 7) return hex;
+    const r = parseInt(hex.slice(1, 3), 16) / 255;
+    const g = parseInt(hex.slice(3, 5), 16) / 255;
+    const b = parseInt(hex.slice(5, 7), 16) / 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    let h = 0, s = 0;
+    const l = (max + min) / 2;
+    if (max !== min) {
+      const d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
+      else if (max === g) h = ((b - r) / d + 2) / 6;
+      else h = ((r - g) / d + 4) / 6;
+    }
+    const nh = ((h * 360 + deg) % 360 + 360) % 360;
+    return `hsl(${Math.round(nh)}, ${Math.round(s * 100)}%, ${Math.round(l * 100)}%)`;
+  }
+
+  const overclockStageCache = new Map();
+
+  // 嚴格效能池上限（確保高分滿屏華麗特效依然 60fps 絲滑流暢）
+  const MAX_PARTICLES = 150;
+  const MAX_SHOCKWAVES = 10;
+  const MAX_ARCS = 14;
 
   // ================= 工具：Mulberry32 確定性隨機數 =================
   function createSeededRandom(seedStr) {
@@ -268,6 +298,7 @@
     hud: document.getElementById('hud'),
     bottomHud: document.getElementById('bottomHud'),
     hudBitBadge: document.getElementById('hudBitBadge'),
+    hudShapeTag: document.getElementById('hudShapeTag'),
     hudSynthPill: document.getElementById('hudSynthPill'),
     hudScoreLabel: document.getElementById('hudScoreLabel'),
     hudBest: document.getElementById('hudBest'),
@@ -285,6 +316,10 @@
     btnAudio: document.getElementById('btnAudio'),
     iconSoundOn: document.getElementById('iconSoundOn'),
     iconSoundOff: document.getElementById('iconSoundOff'),
+    btnMenuAudio: document.getElementById('btnMenuAudio'),
+    menuIconSoundOn: document.getElementById('menuIconSoundOn'),
+    menuIconSoundOff: document.getElementById('menuIconSoundOff'),
+    btnOpenTutorial: document.getElementById('btnOpenTutorial'),
     btnHaptic: document.getElementById('btnHaptic'),
     btnPause: document.getElementById('btnPause'),
 
@@ -292,9 +327,22 @@
     pauseOverlay: document.getElementById('pauseOverlay'),
     gameOverOverlay: document.getElementById('gameOverOverlay'),
 
+    tutorialHud: document.getElementById('tutorialHud'),
+    tutStepDots: document.getElementById('tutStepDots'),
+    tutStepBadge: document.getElementById('tutStepBadge'),
+    tutTitle: document.getElementById('tutTitle'),
+    tutDesc: document.getElementById('tutDesc'),
+    btnSkipTutorial: document.getElementById('btnSkipTutorial'),
+    tutorialDoneOverlay: document.getElementById('tutorialDoneOverlay'),
+    btnTutStartReal: document.getElementById('btnTutStartReal'),
+    btnTutBackMenu: document.getElementById('btnTutBackMenu'),
+
     modeArcade: document.getElementById('modeArcade'),
     modeDaily: document.getElementById('modeDaily'),
     dailyDateTag: document.getElementById('dailyDateTag'),
+    shapeSelector: document.getElementById('shapeSelector'),
+    centerShapeHint: document.getElementById('centerShapeHint'),
+    btnCenterPlay: document.getElementById('btnCenterPlay'),
     btnStart: document.getElementById('btnStart'),
     btnResume: document.getElementById('btnResume'),
     btnRestartPause: document.getElementById('btnRestartPause'),
@@ -306,6 +354,7 @@
     goScore: document.getElementById('goScore'),
     goNewBest: document.getElementById('goNewBest'),
     goMaxCombo: document.getElementById('goMaxCombo'),
+    goPerfects: document.getElementById('goPerfects'),
     goCleared: document.getElementById('goCleared'),
     goTime: document.getElementById('goTime'),
     goPeakBpm: document.getElementById('goPeakBpm'),
@@ -315,10 +364,12 @@
     btnBackHome: document.getElementById('btnBackHome'),
 
     btnOpenLeaderboard: document.getElementById('btnOpenLeaderboard'),
+    btnCornerRankings: document.getElementById('btnCornerRankings'),
     leaderboardOverlay: document.getElementById('leaderboardOverlay'),
     btnCloseLeaderboard: document.getElementById('btnCloseLeaderboard'),
     btnCloseLbBottom: document.getElementById('btnCloseLbBottom'),
     btnRefreshLb: document.getElementById('btnRefreshLb'),
+    lbShapeTabs: document.getElementById('lbShapeTabs'),
     lbTabArcade: document.getElementById('lbTabArcade'),
     lbTabDaily: document.getElementById('lbTabDaily'),
     lbList: document.getElementById('lbList'),
@@ -337,15 +388,27 @@
   };
 
   const ladderNodes = Array.from(els.bitLadder.querySelectorAll('.ladder-node'));
-  els.dailyDateTag.textContent = getTodayString().slice(5);
+  const shapeBtns = Array.from(els.shapeSelector.querySelectorAll('.shape-btn'));
+  const lbShapeBtns = els.lbShapeTabs ? Array.from(els.lbShapeTabs.querySelectorAll('.lb-shape-tab')) : [];
+  const tutDots = els.tutStepDots ? Array.from(els.tutStepDots.querySelectorAll('.tut-dot')) : [];
+  if (els.dailyDateTag) els.dailyDateTag.textContent = getTodayString().slice(5);
+
+  function getBestForSides(sides) {
+    const key = sides === 6 ? 'neonhex_bits_best_arcade' : `neonhex_bits_best_s${sides}`;
+    return Number(localStorage.getItem(key) || 0);
+  }
+
+  function setBestForSides(sides, score) {
+    const key = sides === 6 ? 'neonhex_bits_best_arcade' : `neonhex_bits_best_s${sides}`;
+    localStorage.setItem(key, String(score));
+  }
 
   // ================= 遊戲核心狀態 =================
-  const MAX_STACK = 8;
-  const COS30 = Math.cos(Math.PI / 6);
-
   const state = {
     phase: 'menu',
     mode: 'arcade',
+    sides: 6, // 支援 3 / 4 / 5 / 6 邊形！
+    maxStack: 8,
     rng: Math.random,
 
     stageIdx: 0,
@@ -373,16 +436,30 @@
 
     score: 0,
     displayScore: 0,
-    bestArcade: Number(localStorage.getItem('neonhex_bits_best_arcade') || 0),
-    bestDaily: Number(localStorage.getItem(`neonhex_bits_best_daily_${getTodayString()}`) || 0),
+    bestBySides: {
+      3: getBestForSides(3),
+      4: getBestForSides(4),
+      5: getBestForSides(5),
+      6: getBestForSides(6)
+    },
     combo: 1,
     maxCombo: 1,
     comboTimer: 0,
-    comboDuration: 4.8,
+    comboDuration: 5.2,
+    perfectHits: 0,
     clearedBlocks: 0,
     elapsedTime: 0,
-    bpm: 112,
-    peakBpm: 112,
+    bpm: 116,
+    peakBpm: 116,
+
+    tutorial: {
+      step: 0, // 0: rotate, 1: match-3, 2: overdrive
+      rotations: 0,
+      targetSlot: 0,
+      targetLane: 3,
+      advanceTimer: 0,
+      waitingNext: false
+    },
 
     overdrive: 20,
     spawnTimer: 0.4,
@@ -396,9 +473,10 @@
     pendingChainTimer: 0,
     currentChain: 0,
     inDanger: false,
-    dangerSlots: [false, false, false, false, false, false],
+    dangerSlots: [],
 
     beatPulse: 0,
+    approachPhase: 1.0, // osu! 節拍逼近縮圈 (1.0 -> 0.0)
     hitStop: 0,
     shakeMag: 0,
     shakeX: 0,
@@ -411,30 +489,110 @@
 
     particles: [],
     shockwaves: [],
+    arcs: [], // 高分專屬：消除方塊連線閃電弧！
     floatingTexts: [],
     ambientDots: []
   };
 
+  function getShape() {
+    return SHAPE_PRESETS[state.sides] || SHAPE_PRESETS[6];
+  }
+
+  function getHalfArc() {
+    return Math.PI / state.sides;
+  }
+
+  function getCosHalf() {
+    return Math.cos(Math.PI / state.sides);
+  }
+
   function getStage(idx = state.stageIdx) {
-    return BIT_STAGES[Math.max(0, Math.min(BIT_STAGES.length - 1, idx))];
+    const safeIdx = Math.max(0, Math.floor(idx));
+    if (safeIdx < BIT_STAGES.length) {
+      const s = BIT_STAGES[safeIdx];
+      s.overclockLevel = 0;
+      return s;
+    }
+    if (overclockStageCache.has(safeIdx)) return overclockStageCache.get(safeIdx);
+
+    const oc = safeIdx - (BIT_STAGES.length - 1); // 1 -> 256-BIT, 2 -> 512-BIT...
+    const themeIdx = (oc - 1) % OVERCLOCK_THEMES.length;
+    const cycleNum = Math.floor((oc - 1) / OVERCLOCK_THEMES.length);
+    const base = OVERCLOCK_THEMES[themeIdx];
+    const hueShift = cycleNum * 65;
+    const bits = Math.min(1048576, 128 * Math.pow(2, oc));
+
+    const palette = hueShift === 0
+      ? base.palette
+      : base.palette.map((p) => ({
+          hex: shiftHexHue(p.hex, hueShift),
+          light: shiftHexHue(p.light, hueShift),
+          dark: shiftHexHue(p.dark, hueShift),
+          glow: p.glow
+        }));
+
+    const stageObj = {
+      tier: 7,
+      stageIndex: safeIdx,
+      overclockLevel: oc,
+      bits,
+      label: formatBitLabel(bits),
+      name: cycleNum > 0 ? `${base.name} ${'I'.repeat(Math.min(4, cycleNum + 1))}` : base.name,
+      synthLabel: `${base.synthLabel} +${(oc * 2) % 12 || 12}st`,
+      minScore: getScoreForStage(safeIdx),
+      bpm: Math.min(176, 160 + oc * 2.5),
+      speedFactor: Math.min(2.15, 1.62 + oc * 0.065),
+      spawnInterval: Math.max(0.62, 0.84 - oc * 0.028),
+      doubleChance: Math.min(0.68, 0.52 + oc * 0.025),
+      colorCount: 5,
+      wildChance: Math.min(0.18, 0.12 + oc * 0.01),
+      style: base.style,
+      accent: hueShift === 0 ? base.accent : shiftHexHue(base.accent, hueShift),
+      secondary: hueShift === 0 ? base.secondary : shiftHexHue(base.secondary, hueShift),
+      bgInner: base.bgInner,
+      bgMid: base.bgMid,
+      bgOuter: base.bgOuter,
+      gridColor: base.gridColor,
+      palette
+    };
+    overclockStageCache.set(safeIdx, stageObj);
+    return stageObj;
   }
 
   function applyThemeToDOM(stage) {
-    appEl.setAttribute('data-bit', String(stage.bits));
+    const oc = stage.overclockLevel || 0;
+    appEl.setAttribute('data-bit', String(Math.min(128, stage.bits)));
+    appEl.setAttribute('data-overclock', oc > 0 ? '1' : '0');
     document.documentElement.style.setProperty('--theme-accent', stage.accent);
     document.documentElement.style.setProperty('--theme-secondary', stage.secondary);
 
     els.hudBitBadge.textContent = stage.label;
-    els.hudSynthPill.textContent = stage.synthLabel.replace('♪ ', '');
-    els.hudScoreLabel.textContent = `STAGE 0${stage.tier + 1} // ${stage.label} ${stage.name}`;
+    els.hudShapeTag.textContent = getShape().name;
+    els.hudSynthPill.textContent = `${stage.synthLabel} · ${Math.round(state.bpm)} BPM`;
 
     ladderNodes.forEach((node, idx) => {
-      node.classList.toggle('active', idx === stage.tier);
-      node.classList.toggle('unlocked', idx < stage.tier);
+      if (oc > 0) {
+        node.classList.toggle('active', idx === 7);
+        node.classList.toggle('unlocked', idx < 7);
+        if (idx === 7) node.textContent = formatBitShort(stage.bits);
+      } else {
+        if (idx === 7) node.textContent = '128B';
+        node.classList.toggle('active', idx === stage.tier);
+        node.classList.toggle('unlocked', idx < stage.tier);
+      }
     });
   }
 
-  // ================= 畫面尺寸自適應 =================
+  // ================= 畫面尺寸自適應（精算 3/4/5/6 邊形皆不爆框！） =================
+  function syncMenuCenter() {
+    if (state.phase !== 'menu' || !els.btnCenterPlay) return;
+    const rect = els.btnCenterPlay.getBoundingClientRect();
+    if (rect.width > 0 && rect.height > 0) {
+      state.cx = rect.left + rect.width / 2;
+      state.cy = rect.top + rect.height / 2;
+    }
+  }
+
   function resize() {
     state.width = window.innerWidth;
     state.height = window.innerHeight;
@@ -443,36 +601,48 @@
     canvas.height = Math.floor(state.height * state.dpr);
     ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
 
+    const shape = getShape();
+    state.maxStack = shape.maxStack;
+    const cosHalf = getCosHalf();
+
     const isMobileLayout = state.width < 720;
+    let fitDim;
     if (isMobileLayout) {
-      const topSafe = 148;
-      const bottomSafe = 158;
+      const topSafe = 138;
+      const bottomSafe = 156;
       const availH = Math.max(250, state.height - topSafe - bottomSafe);
       state.cx = state.width / 2;
       state.cy = topSafe + availH / 2;
-
-      const fitDim = Math.min(state.width * 0.96, availH * 0.95);
-      state.coreApothem = Math.max(36, fitDim * 0.112);
-      state.blockH = Math.max(13, fitDim * 0.036);
+      fitDim = Math.min(state.width * 0.92, availH * 0.94);
     } else {
       state.cx = state.width / 2;
-      state.cy = state.height / 2 + 8;
-
-      const minDim = Math.min(state.width, state.height);
-      state.coreApothem = Math.max(42, minDim * 0.095 * 0.9);
-      state.blockH = Math.max(15, minDim * 0.032 * 0.9);
+      state.cy = state.height / 2 + 6;
+      fitDim = Math.min(state.width, state.height) * 0.84;
     }
-    state.outerApothem = state.coreApothem + MAX_STACK * state.blockH;
-    state.spawnApothem = Math.max(state.outerApothem + Math.min(state.width, state.height) * 0.16, Math.hypot(state.width, state.height) * 0.34);
+
+    // 主畫面時讓旋轉多邊形精準同心對齊中央 osu! PLAY 圓盤！
+    if (state.phase === 'menu') {
+      syncMenuCenter();
+    }
+
+    // 依外接圓最大半徑反推外框內切圓距離，確保 3/4/5/6 邊形皆有舒適寬裕的視覺比例
+    const maxVertexR = fitDim * (state.sides === 3 ? 0.47 : (state.sides === 4 ? 0.45 : 0.44));
+    state.outerApothem = Math.max(105, maxVertexR * cosHalf);
+    state.coreApothem = Math.max(34, state.outerApothem * shape.coreRatio);
+    state.blockH = Math.max(12, (state.outerApothem - state.coreApothem) / state.maxStack);
+    state.spawnApothem = Math.max(
+      state.outerApothem + Math.min(state.width, state.height) * 0.14,
+      maxVertexR * cosHalf * 1.38
+    );
 
     if (state.ambientDots.length === 0) {
-      for (let i = 0; i < 54; i++) {
+      for (let i = 0; i < 46; i++) {
         state.ambientDots.push({
           angle: Math.random() * Math.PI * 2,
-          radius: 0.16 + Math.random() * 0.65,
-          size: 1 + Math.random() * 2.4,
-          speed: (0.04 + Math.random() * 0.13) * (Math.random() < 0.5 ? 1 : -1),
-          alpha: 0.18 + Math.random() * 0.48,
+          radius: 0.16 + Math.random() * 0.64,
+          size: 1 + Math.random() * 2.2,
+          speed: (0.04 + Math.random() * 0.12) * (Math.random() < 0.5 ? 1 : -1),
+          alpha: 0.16 + Math.random() * 0.42,
           slot: i % 5
         });
       }
@@ -484,25 +654,28 @@
 
   window.audioEngine.onBeatCallback = (strength) => {
     state.beatPulse = Math.max(state.beatPulse, strength);
+    state.approachPhase = 1.0; // 重拍重置 osu! 逼近圈
     els.bpmDot.classList.add('beat');
     setTimeout(() => els.bpmDot.classList.remove('beat'), 90);
   };
 
-  // ================= 幾何輔助 =================
+  // ================= 通用 N 邊形幾何輔助 =================
   function worldToSlot(worldLane) {
-    return ((worldLane - state.rotationSteps) % 6 + 6) % 6;
+    const n = state.sides;
+    return ((worldLane - state.rotationSteps) % n + n) % n;
   }
 
   function laneBaseAngle(laneIdx, offsetAngle = 0) {
-    return -Math.PI / 2 + laneIdx * (Math.PI / 3) + offsetAngle;
+    return -Math.PI / 2 + laneIdx * ((Math.PI * 2) / state.sides) + offsetAngle;
   }
 
   function getTrapezoidPoints(centerAngle, innerApothem, outerApothem, insetRad = 0.018) {
-    const halfArc = Math.PI / 6 - insetRad;
+    const halfArc = getHalfArc() - insetRad;
+    const cosHalf = getCosHalf();
     const a1 = centerAngle - halfArc;
     const a2 = centerAngle + halfArc;
-    const rIn = innerApothem / COS30;
-    const rOut = outerApothem / COS30;
+    const rIn = innerApothem / cosHalf;
+    const rOut = outerApothem / cosHalf;
     return [
       { x: state.cx + Math.cos(a1) * rIn,  y: state.cy + Math.sin(a1) * rIn },
       { x: state.cx + Math.cos(a2) * rIn,  y: state.cy + Math.sin(a2) * rIn },
@@ -511,52 +684,88 @@
     ];
   }
 
-  // ================= 視覺特效生成器 =================
+  function drawPolygonPath(cx, cy, vertexRadius, angleOffset, sides = state.sides) {
+    const step = (Math.PI * 2) / sides;
+    const half = Math.PI / sides;
+    ctx.beginPath();
+    for (let i = 0; i < sides; i++) {
+      const a = -Math.PI / 2 - half + i * step + angleOffset;
+      const x = cx + Math.cos(a) * vertexRadius;
+      const y = cy + Math.sin(a) * vertexRadius;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+  }
+
+  function traceQuadPath(pts) {
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    ctx.lineTo(pts[1].x, pts[1].y);
+    ctx.lineTo(pts[2].x, pts[2].y);
+    ctx.lineTo(pts[3].x, pts[3].y);
+    ctx.closePath();
+  }
+
+  // ================= 高分漸進特效生成器（附效能池上限保護） =================
+  function getEffectIntensity() {
+    // 分數越高，特效階數越高 (0..4)
+    if (state.score >= 1600) return 4;
+    if (state.score >= 900) return 3;
+    if (state.score >= 420) return 2;
+    if (state.score >= 140) return 1;
+    return 0;
+  }
+
   function addShake(amount) {
-    state.shakeMag = Math.min(22, Math.max(state.shakeMag, amount));
+    state.shakeMag = Math.min(20, Math.max(state.shakeMag, amount));
   }
 
   function spawnShockwave(color, startRadius, maxRadius, lineWidth = 4) {
+    if (state.shockwaves.length >= MAX_SHOCKWAVES) state.shockwaves.shift();
     state.shockwaves.push({
       color,
       radius: startRadius,
       maxRadius,
       lineWidth,
-      alpha: 0.94
+      alpha: 0.92
     });
   }
 
-  function spawnBlockExplosion(x, y, color, count = 14) {
+  function spawnElectricArc(x1, y1, x2, y2, color) {
+    if (state.arcs.length >= MAX_ARCS) state.arcs.shift();
+    const mx = (x1 + x2) / 2 + (Math.random() - 0.5) * 26;
+    const my = (y1 + y2) / 2 + (Math.random() - 0.5) * 26;
+    state.arcs.push({ x1, y1, mx, my, x2, y2, color, life: 0.24, maxLife: 0.24 });
+  }
+
+  function spawnBlockExplosion(x, y, color, baseCount = 12) {
     const stage = getStage();
-    const shape = stage.tier <= 2 ? 'square' : (stage.tier >= 6 ? 'diamond' : 'circle');
+    const fxTier = getEffectIntensity();
+    const count = Math.min(20, baseCount + fxTier * 2);
+    const shape = stage.tier <= 2 ? 'square' : (stage.tier >= 6 || fxTier >= 3 ? 'diamond' : 'circle');
     for (let i = 0; i < count; i++) {
+      if (state.particles.length >= MAX_PARTICLES) state.particles.shift();
       const ang = Math.random() * Math.PI * 2;
-      const spd = 70 + Math.random() * (240 + stage.tier * 24);
+      const spd = 75 + Math.random() * (220 + stage.tier * 22 + fxTier * 25);
       state.particles.push({
-        x,
-        y,
+        x, y,
         vx: Math.cos(ang) * spd,
         vy: Math.sin(ang) * spd,
-        size: 2.5 + Math.random() * (4 + stage.tier * 0.4),
+        size: 2.4 + Math.random() * (3.6 + fxTier * 0.5),
         color,
         shape,
-        life: 0.36 + Math.random() * 0.36,
-        maxLife: 0.72,
+        life: 0.34 + Math.random() * 0.34,
+        maxLife: 0.68,
         drag: 0.93
       });
     }
   }
 
   function spawnFloatingText(x, y, text, color = '#FFFFFF', scale = 1) {
+    if (state.floatingTexts.length > 18) state.floatingTexts.shift();
     state.floatingTexts.push({
-      x,
-      y,
-      vy: -65,
-      text,
-      color,
-      scale,
-      life: 1.0,
-      maxLife: 1.0
+      x, y, vy: -68, text, color, scale, life: 0.95, maxLife: 0.95
     });
   }
 
@@ -566,75 +775,83 @@
     clearTimeout(showToast._timer);
     showToast._timer = setTimeout(() => {
       els.toast.classList.add('hidden');
-    }, 2400);
+    }, 2200);
   }
 
-  // ================= 位元關卡進化判定 =================
+  // ================= 位元關卡進化判定（突破 128-BIT 後持續無限進化！） =================
   function checkBitEvolution() {
-    let targetIdx = 0;
-    for (let i = BIT_STAGES.length - 1; i >= 0; i--) {
-      if (state.score >= BIT_STAGES[i].minScore) {
-        targetIdx = i;
-        break;
-      }
+    let targetIdx = state.stageIdx;
+    while (state.score >= getScoreForStage(targetIdx + 1)) {
+      targetIdx += 1;
     }
 
     if (targetIdx > state.stageIdx) {
       state.stageIdx = targetIdx;
       state.maxStageIdx = Math.max(state.maxStageIdx, targetIdx);
       const newStage = getStage();
+      const oc = newStage.overclockLevel || 0;
 
       applyThemeToDOM(newStage);
-      window.audioEngine.playBitEvolve(newStage.tier);
+      window.audioEngine.playBitEvolve(newStage.tier, oc);
       window.audioEngine.setMusicState({
         bitTier: newStage.tier,
+        overclockLevel: oc,
         bpm: newStage.bpm,
         combo: state.comboTimer > 0 ? state.combo : 1,
-        danger: state.inDanger
+        danger: state.inDanger,
+        score: state.score
       });
 
-      addShake(15);
+      addShake(oc > 0 ? 17 : 14);
       state.hitStop = 0.055;
       state.flashColor = newStage.accent;
-      state.flashAlpha = 0.38;
-      spawnShockwave(newStage.accent, state.coreApothem * 0.7, state.outerApothem * 1.55, 7);
-      spawnShockwave(newStage.secondary, state.coreApothem, state.outerApothem * 1.25, 4);
+      state.flashAlpha = oc > 0 ? 0.4 : 0.32;
+      spawnShockwave(newStage.accent, state.coreApothem * 0.7, state.outerApothem * 1.6, 8);
+      spawnShockwave(newStage.secondary, state.coreApothem, state.outerApothem * 1.32, 4.5);
+      if (oc > 0) {
+        spawnShockwave('#FFFFFF', state.coreApothem * 0.5, state.outerApothem * 1.1, 3);
+      }
 
-      for (let s = 0; s < 6; s++) {
+      for (let s = 0; s < state.sides; s++) {
         for (const blk of state.stacks[s]) {
           blk.flash = 1.0;
           blk.squash = 0.55;
         }
       }
 
-      state.evolveBannerTimer = 2.4;
-      state.evolveBannerText = `▲ ${newStage.label} // ${newStage.name}`;
-      state.evolveBannerSub = `SYNTH ENGINE: ${newStage.synthLabel} · SPEED UP!`;
+      state.evolveBannerTimer = oc > 0 ? 2.8 : 2.2;
+      state.evolveBannerText = oc > 0
+        ? `突破 ${newStage.label} · ${newStage.name}`
+        : `進化 ${newStage.label} · ${newStage.name}`;
+      state.evolveBannerSub = oc > 0
+        ? `超頻維度覺醒 · 移調音色：${newStage.synthLabel}`
+        : `音色升級：${newStage.synthLabel}`;
 
       els.hudBitBadge.classList.add('levelup');
-      setTimeout(() => els.hudBitBadge.classList.remove('levelup'), 380);
+      setTimeout(() => els.hudBitBadge.classList.remove('levelup'), 360);
     }
   }
 
   // ================= 遊戲流程控制 =================
   function resetGame() {
-    if (state.mode === 'daily') {
-      state.rng = createSeededRandom(`NEONHEX-BITS-DAILY-${getTodayString()}`);
-    } else {
-      state.rng = Math.random;
-    }
+    const shape = getShape();
+    state.maxStack = shape.maxStack;
+    resize();
+
+    state.rng = Math.random;
 
     state.stageIdx = 0;
     state.maxStageIdx = 0;
-    state.evolveBannerTimer = 1.8;
-    state.evolveBannerText = 'STAGE 01 // 1-BIT MONO';
-    state.evolveBannerSub = 'SYNTH: ♪ 1-BIT BEEPER';
+    state.evolveBannerTimer = 1.6;
+    state.evolveBannerText = `${shape.name} · 1-BIT`;
+    state.evolveBannerSub = '踩拍接塊觸發 300 PERFECT 加分';
 
     state.rotationSteps = 0;
     state.currentAngle = 0;
     state.targetAngle = 0;
     state.angularVel = 0;
-    state.stacks = [[], [], [], [], [], []];
+    state.stacks = Array.from({ length: state.sides }, () => []);
+    state.dangerSlots = Array.from({ length: state.sides }, () => false);
     state.falling = [];
 
     state.score = 0;
@@ -642,7 +859,8 @@
     state.combo = 1;
     state.maxCombo = 1;
     state.comboTimer = 0;
-    state.comboDuration = 4.8;
+    state.comboDuration = 5.4;
+    state.perfectHits = 0;
     state.clearedBlocks = 0;
     state.elapsedTime = 0;
     state.bpm = BIT_STAGES[0].bpm;
@@ -661,19 +879,23 @@
     state.pendingChainTimer = 0;
     state.currentChain = 0;
     state.inDanger = false;
-    state.dangerSlots = [false, false, false, false, false, false];
 
     state.hitStop = 0;
     state.shakeMag = 0;
     state.flashAlpha = 0;
+    state.approachPhase = 1.0;
     state.particles = [];
     state.shockwaves = [];
+    state.arcs = [];
     state.floatingTexts = [];
 
-    for (let i = 0; i < 3; i++) {
-      const slot = Math.floor(state.rng() * 6);
+    // 預先佈置初始方塊（依圖形最佳化色數，3 邊形 2 顆、其餘 3 顆）
+    const initColors = Math.min(BIT_STAGES[0].colorCount, shape.maxColors);
+    const initCount = state.sides === 3 ? 2 : 3;
+    for (let i = 0; i < initCount; i++) {
+      const slot = Math.floor(state.rng() * state.sides);
       if (state.stacks[slot].length === 0) {
-        const c = Math.floor(state.rng() * BIT_STAGES[0].colorCount);
+        const c = Math.floor(state.rng() * initColors);
         state.stacks[slot].push({
           colorIdx: c,
           isWild: false,
@@ -690,24 +912,172 @@
 
   function startGame() {
     window.audioEngine.init();
-    resetGame();
     state.phase = 'playing';
+    resetGame();
 
     els.startOverlay.classList.add('hidden');
     els.gameOverOverlay.classList.add('hidden');
     els.pauseOverlay.classList.add('hidden');
+    els.tutorialHud.classList.add('hidden');
+    els.tutorialDoneOverlay.classList.add('hidden');
     els.hud.classList.remove('hidden');
     els.bottomHud.classList.remove('hidden');
 
     window.audioEngine.setMusicState({
       bitTier: 0,
+      overclockLevel: 0,
       bpm: BIT_STAGES[0].bpm,
       combo: 1,
-      danger: false
+      danger: false,
+      score: 0
     });
     window.audioEngine.startMusic();
     window.audioEngine.pauseMusic(false);
     spawnShockwave('#FFFFFF', state.coreApothem, state.outerApothem * 1.2, 4);
+
+    // 僅限本機預覽 (localhost / 127.0.0.1) 使用 ?preview=256|512|1024|2048|4096 快速體驗超頻維度（正式線上完全停用）
+    const host = window.location.hostname;
+    if (host === '127.0.0.1' || host === 'localhost') {
+      const pBit = Number(new URLSearchParams(window.location.search).get('preview') || 0);
+      if (pBit >= 256 && (pBit & (pBit - 1)) === 0) {
+        const ocIdx = BIT_STAGES.length - 1 + Math.round(Math.log2(pBit / 128));
+        state.score = getScoreForStage(ocIdx);
+        state.displayScore = state.score;
+        checkBitEvolution();
+        updateHudAll();
+      }
+    }
+  }
+
+  // ================= 新手互動演示教學關卡 =================
+  function isTouchDevice() {
+    return window.matchMedia('(hover: none) and (pointer: coarse)').matches || window.innerWidth <= 720;
+  }
+
+  function updateTutorialHud() {
+    const step = state.tutorial.step;
+    tutDots.forEach((d, idx) => {
+      d.classList.toggle('active', idx === step);
+      d.classList.toggle('done', idx < step);
+    });
+    els.tutStepBadge.textContent = `新手教學 ${step + 1}/3`;
+    const touch = isTouchDevice();
+
+    if (step === 0) {
+      els.tutTitle.textContent = '1. 旋轉中心多邊形';
+      els.tutDesc.textContent = touch
+        ? '點擊畫面左側／右側（或下方左右鈕）轉動中心核心'
+        : '按鍵盤 ← / →（或點擊畫面左右側）轉動中心核心';
+    } else if (step === 1) {
+      els.tutTitle.textContent = '2. 同色三消得分';
+      els.tutDesc.textContent = '旋轉核心，讓發光的兩塊青色方塊接住落下的同色方塊！';
+    } else {
+      els.tutTitle.textContent = '3. 能量滿格・震波清場';
+      els.tutDesc.textContent = touch
+        ? '點擊下方發光的「震波清場」按鈕，一口氣清除威脅！'
+        : '按 SPACE 空白鍵（或點擊下方發光能量條）施放震波清場！';
+    }
+  }
+
+  function setupTutorialStep(step) {
+    state.tutorial.step = step;
+    state.tutorial.waitingNext = false;
+    state.tutorial.advanceTimer = 0;
+    state.falling = [];
+    state.stacks = Array.from({ length: state.sides }, () => []);
+    state.dangerSlots = Array.from({ length: state.sides }, () => false);
+    state.rotationSteps = 0;
+    state.currentAngle = 0;
+    state.targetAngle = 0;
+    state.angularVel = 0;
+
+    if (step === 0) {
+      state.tutorial.rotations = 0;
+      state.overdrive = 0;
+    } else if (step === 1) {
+      // 放兩塊青色方塊在 slot 0，並從對面軌道緩慢降下一塊青色方塊讓玩家轉去接！
+      state.tutorial.targetSlot = 0;
+      state.tutorial.targetLane = Math.max(1, Math.floor(state.sides / 2));
+      state.stacks[0].push(
+        { colorIdx: 0, isWild: false, visualDist: state.coreApothem, squash: 0, flash: 0.9 },
+        { colorIdx: 0, isWild: false, visualDist: state.coreApothem + state.blockH, squash: 0, flash: 0.9 }
+      );
+      spawnTutorialMatchBlock();
+      state.overdrive = 45;
+    } else if (step === 2) {
+      // 每一面放 1-2 個展示方塊，並將能量填滿至 100% 體驗震波清場！
+      for (let s = 0; s < state.sides; s++) {
+        state.stacks[s].push({
+          colorIdx: (s % 3) + 1,
+          isWild: false,
+          visualDist: state.coreApothem,
+          squash: 0,
+          flash: 0.5
+        });
+        if (s % 2 === 0) {
+          state.stacks[s].push({
+            colorIdx: ((s + 1) % 3) + 1,
+            isWild: false,
+            visualDist: state.coreApothem + state.blockH,
+            squash: 0,
+            flash: 0.5
+          });
+        }
+      }
+      state.overdrive = 100;
+    }
+
+    updateTutorialHud();
+    updateHudAll();
+  }
+
+  function spawnTutorialMatchBlock() {
+    state.falling = [{
+      worldLane: state.tutorial.targetLane,
+      colorIdx: 0,
+      isWild: false,
+      dist: state.spawnApothem * 0.98,
+      speed: state.outerApothem * 0.25
+    }];
+  }
+
+  function startTutorial() {
+    state.phase = 'tutorial';
+    state.stageIdx = 3; // 教學使用最鮮明高對比的 8-BIT 霓虹青粉配色
+    state.maxStageIdx = 3;
+    state.score = 0;
+    state.displayScore = 0;
+    state.combo = 1;
+    state.comboTimer = 0;
+    state.particles = [];
+    state.shockwaves = [];
+    state.arcs = [];
+    state.floatingTexts = [];
+    state.evolveBannerTimer = 0;
+    state.inDanger = false;
+
+    resize();
+    applyThemeToDOM(BIT_STAGES[3]);
+
+    els.startOverlay.classList.add('hidden');
+    els.pauseOverlay.classList.add('hidden');
+    els.gameOverOverlay.classList.add('hidden');
+    els.leaderboardOverlay.classList.add('hidden');
+    els.tutorialDoneOverlay.classList.add('hidden');
+    els.hud.classList.add('hidden');
+    els.bottomHud.classList.remove('hidden');
+    els.tutorialHud.classList.remove('hidden');
+    els.dangerEdge.classList.remove('active');
+
+    setupTutorialStep(0);
+    window.audioEngine.startMenuMusic();
+  }
+
+  function skipTutorial() {
+    localStorage.setItem('neonhex_tutorial_done', '1');
+    els.tutorialHud.classList.add('hidden');
+    els.tutorialDoneOverlay.classList.add('hidden');
+    backToMenu();
   }
 
   function togglePause() {
@@ -724,61 +1094,60 @@
 
   function backToMenu() {
     state.phase = 'menu';
-    window.audioEngine.stopMusic();
+    state.stacks = Array.from({ length: state.sides }, () => []);
+    state.dangerSlots = Array.from({ length: state.sides }, () => false);
+    state.falling = [];
     els.hud.classList.add('hidden');
     els.bottomHud.classList.add('hidden');
     els.pauseOverlay.classList.add('hidden');
     els.gameOverOverlay.classList.add('hidden');
+    els.tutorialHud.classList.add('hidden');
+    els.tutorialDoneOverlay.classList.add('hidden');
     els.dangerEdge.classList.remove('active');
     els.startOverlay.classList.remove('hidden');
     applyThemeToDOM(BIT_STAGES[3]);
+    resize();
+    requestAnimationFrame(syncMenuCenter);
+    window.audioEngine.startMenuMusic();
   }
 
   function triggerGameOver() {
     state.phase = 'gameover';
     window.audioEngine.playGameOver();
     window.audioEngine.pauseMusic(true);
-    addShake(16);
+    addShake(15);
     state.flashColor = '#FF2A85';
-    state.flashAlpha = 0.42;
+    state.flashAlpha = 0.36;
     els.dangerEdge.classList.remove('active');
 
     let isNewBest = false;
-    if (state.mode === 'daily') {
-      if (state.score > state.bestDaily) {
-        state.bestDaily = state.score;
-        localStorage.setItem(`neonhex_bits_best_daily_${getTodayString()}`, String(state.score));
-        isNewBest = true;
-      }
-    } else {
-      if (state.score > state.bestArcade) {
-        state.bestArcade = state.score;
-        localStorage.setItem('neonhex_bits_best_arcade', String(state.score));
-        isNewBest = true;
-      }
+    const prevBest = state.bestBySides[state.sides] || 0;
+    if (state.score > prevBest) {
+      state.bestBySides[state.sides] = state.score;
+      setBestForSides(state.sides, state.score);
+      isNewBest = true;
     }
 
     const reachedStage = getStage(state.maxStageIdx);
-    els.goSubtitle.textContent = state.mode === 'daily'
-      ? `DAILY // ${getTodayString()}`
-      : 'RUN TERMINATED';
-    els.goTitle.textContent = isNewBest ? 'NEW HIGH SCORE' : 'FINAL SCORE';
-    els.goMaxBit.textContent = `${reachedStage.label} // ${reachedStage.name}`;
+    const shape = getShape();
+    els.goSubtitle.textContent = `無盡挑戰 · ${shape.name}`;
+    els.goTitle.textContent = isNewBest ? '刷新最高紀錄' : '本局分數';
+    els.goMaxBit.textContent = `${reachedStage.label} · ${reachedStage.name}`;
     els.goScore.textContent = state.score.toLocaleString();
     els.goNewBest.classList.toggle('hidden', !isNewBest);
     els.goMaxCombo.textContent = `x${state.maxCombo}`;
+    els.goPerfects.textContent = String(state.perfectHits);
     els.goCleared.textContent = String(state.clearedBlocks);
     els.goTime.textContent = formatTime(state.elapsedTime);
     els.goPeakBpm.textContent = `${Math.round(state.peakBpm)} BPM`;
 
-    // 重置本局全球榜登錄表單（分數 > 0 才開放送出）
     resetSubmitForm();
 
     setTimeout(() => {
       if (state.phase === 'gameover') {
         els.gameOverOverlay.classList.remove('hidden');
       }
-    }, 360);
+    }, 340);
   }
 
   function formatTime(sec) {
@@ -795,45 +1164,57 @@
   }
 
   function rotateHex(dir) {
-    if (state.phase !== 'playing') return;
+    if (state.phase !== 'playing' && state.phase !== 'tutorial') return;
+    window.audioEngine.init();
 
-    // 防止高塔側面旋轉穿模撞進已低於塔頂的落塊造成瞬移破圖
+    const n = state.sides;
     const nextSteps = state.rotationSteps + dir;
     for (const b of state.falling) {
-      const nextSlot = ((b.worldLane - nextSteps) % 6 + 6) % 6;
+      const nextSlot = ((b.worldLane - nextSteps) % n + n) % n;
       const nextStackTop = state.coreApothem + state.stacks[nextSlot].length * state.blockH;
-      if (b.dist < nextStackTop - state.blockH * 0.32) {
-        // 側面受阻：給予輕微反作用力回饋，避免穿模瞬移
+      if (b.dist < nextStackTop - state.blockH * 0.34) {
         state.angularVel += dir * 3.2;
-        addShake(2.2);
+        addShake(2.0);
         window.audioEngine.vibrate([12]);
         return;
       }
     }
 
     state.rotationSteps = nextSteps;
-    state.targetAngle = state.rotationSteps * (Math.PI / 3);
+    state.targetAngle = state.rotationSteps * ((Math.PI * 2) / n);
     state.rotateTrail = dir * 1.0;
     if (dir < 0) state.tapFlashLeft = 1.0;
     else state.tapFlashRight = 1.0;
     window.audioEngine.playRotate(dir);
+
+    // 新手教學步驟 1：偵測旋轉兩次即順利過關
+    if (state.phase === 'tutorial' && state.tutorial.step === 0 && !state.tutorial.waitingNext) {
+      state.tutorial.rotations += 1;
+      spawnFloatingText(state.cx, state.cy - state.coreApothem - 24, state.tutorial.rotations === 1 ? '很好！再轉一次' : '旋轉完成！', '#00F0FF', 1.1);
+      if (state.tutorial.rotations >= 2) {
+        state.tutorial.waitingNext = true;
+        state.tutorial.advanceTimer = 0.65;
+        window.audioEngine.playOsuHit(true, 4);
+        spawnShockwave('#00F0FF', state.coreApothem * 0.9, state.outerApothem * 1.1, 4);
+      }
+    }
   }
 
   function triggerOverdrive() {
-    if (state.phase !== 'playing' || state.overdrive < 100) return;
+    if ((state.phase !== 'playing' && state.phase !== 'tutorial') || state.overdrive < 100) return;
 
     const stage = getStage();
     state.overdrive = 0;
     window.audioEngine.playOverdrive();
     addShake(15);
-    state.hitStop = 0.055;
+    state.hitStop = 0.05;
     state.flashColor = stage.accent;
-    state.flashAlpha = 0.35;
-    spawnShockwave(stage.accent, state.coreApothem, state.outerApothem * 1.5, 8);
+    state.flashAlpha = 0.32;
+    spawnShockwave(stage.accent, state.coreApothem, state.outerApothem * 1.55, 8);
     spawnShockwave(stage.secondary, state.coreApothem * 0.8, state.outerApothem * 1.25, 4);
 
     let removed = 0;
-    for (let slot = 0; slot < 6; slot++) {
+    for (let slot = 0; slot < state.sides; slot++) {
       const stack = state.stacks[slot];
       for (let k = 0; k < 2 && stack.length > 0; k++) {
         const popped = stack.pop();
@@ -843,7 +1224,7 @@
         const px = state.cx + Math.cos(ang) * dist;
         const py = state.cy + Math.sin(ang) * dist;
         const col = popped.isWild ? '#FFFFFF' : stage.palette[popped.colorIdx].hex;
-        spawnBlockExplosion(px, py, col, 14);
+        spawnBlockExplosion(px, py, col, 12);
         removed++;
       }
     }
@@ -860,58 +1241,100 @@
       return true;
     });
 
+    if (state.phase === 'tutorial') {
+      spawnFloatingText(state.cx, state.cy - 26, '震波清場成功！', '#00FF94', 1.35);
+      updateHudAll();
+      if (state.tutorial.step === 2 && !state.tutorial.waitingNext) {
+        state.tutorial.waitingNext = true;
+        state.tutorial.advanceTimer = 0.85;
+        localStorage.setItem('neonhex_tutorial_done', '1');
+      }
+      return;
+    }
+
     const bonus = removed * 18 + 60;
     addScore(bonus);
     state.clearedBlocks += removed;
-    spawnFloatingText(state.cx, state.cy - 26, `⚡ OVERDRIVE +${bonus}`, stage.accent, 1.35);
-
+    spawnFloatingText(state.cx, state.cy - 26, `震波清場 +${bonus}`, stage.accent, 1.3);
     updateHudAll();
   }
 
-  // ================= 方塊生成 =================
+  // ================= 方塊生成（明快流暢節奏 ＋ 3/4/5/6 邊形專屬波次設計） =================
   function getDynamicSpeedMultiplier() {
     const stage = getStage();
-    const scoreBoost = Math.min(0.75, state.score / 4600);
-    return stage.speedFactor + scoreBoost;
+    const shape = getShape();
+    const scoreBoost = Math.min(0.42, state.score / 10500);
+    return (stage.speedFactor + scoreBoost) * shape.speedScale;
   }
 
   function spawnWave() {
     const stage = getStage();
-    const waveSize = state.rng() < stage.doubleChance ? 2 : 1;
+    const shape = getShape();
+    const n = state.sides;
+    const dChance = stage.doubleChance * shape.doubleScale;
+    const waveSize = state.rng() < dChance ? 2 : 1;
     const usedLanes = new Set();
-    const baseSpeed = state.outerApothem * 0.55 * getDynamicSpeedMultiplier();
+    const baseSpeed = state.outerApothem * 0.56 * getDynamicSpeedMultiplier();
 
+    // 依多邊形邊數動態限制最大顏色數，確保 3/4/5 邊形爽快不卡死
+    const colorCap = n === 5 && stage.tier < 4 ? 4 : shape.maxColors;
+    const effectiveColors = Math.min(stage.colorCount, colorCap);
+    const wildProb = Math.min(0.22, stage.wildChance + shape.wildBonus);
+
+    // 四邊形專屬：高機率產生對角同色雙子波，旋轉連消極具節奏感
+    if (n === 4 && waveSize === 2 && state.rng() < shape.twinOppositeChance) {
+      const laneA = Math.floor(state.rng() * 4);
+      const laneB = (laneA + 2) % 4;
+      const sharedColor = Math.floor(state.rng() * effectiveColors);
+      [laneA, laneB].forEach((lane, idx) => {
+        state.falling.push({
+          worldLane: lane,
+          colorIdx: sharedColor,
+          isWild: false,
+          dist: state.spawnApothem + idx * state.blockH * 1.45,
+          speed: baseSpeed
+        });
+      });
+      return;
+    }
+
+    const firstColor = Math.floor(state.rng() * effectiveColors);
     for (let i = 0; i < waveSize; i++) {
-      let lane = Math.floor(state.rng() * 6);
+      let lane = Math.floor(state.rng() * n);
       let tries = 0;
       while (usedLanes.has(lane) && tries < 10) {
-        lane = (lane + 1) % 6;
+        lane = (lane + 1) % n;
         tries++;
       }
       usedLanes.add(lane);
 
-      const isWild = state.rng() < stage.wildChance;
-      const colorIdx = Math.floor(state.rng() * stage.colorCount);
+      const isWild = state.rng() < wildProb;
+      // 三邊形雙波時 55% 共享同色且拉開間距，兼顧流暢度與操作空間
+      const colorIdx = (n === 3 && i === 1 && state.rng() < 0.55)
+        ? firstColor
+        : Math.floor(state.rng() * effectiveColors);
+      const stagger = n === 3 ? 2.25 : 1.65;
 
       state.falling.push({
         worldLane: lane,
         colorIdx,
         isWild,
-        dist: state.spawnApothem + i * state.blockH * 1.65,
+        dist: state.spawnApothem + i * state.blockH * stagger,
         speed: baseSpeed
       });
     }
   }
 
-  // ================= 三消 Flood-Fill 與連鎖 =================
+  // ================= 通用 N 邊形三消 Flood-Fill ＋ 高分閃電弧特效 =================
   function checkMatches(isChain = false) {
+    const n = state.sides;
     const maxColors = 5;
     const toClear = new Set();
 
     for (let targetColor = 0; targetColor < maxColors; targetColor++) {
       const visited = new Set();
 
-      for (let s = 0; s < 6; s++) {
+      for (let s = 0; s < n; s++) {
         const stack = state.stacks[s];
         for (let l = 0; l < stack.length; l++) {
           const block = stack[l];
@@ -930,8 +1353,8 @@
             const neighbors = [
               [cs, cl - 1],
               [cs, cl + 1],
-              [(cs + 1) % 6, cl],
-              [(cs + 5) % 6, cl]
+              [(cs + 1) % n, cl],
+              [(cs + n - 1) % n, cl]
             ];
 
             for (const [ns, nl] of neighbors) {
@@ -962,6 +1385,7 @@
     }
 
     const stage = getStage();
+    const fxTier = getEffectIntensity();
     if (isChain) state.currentChain += 1;
     else state.currentChain = 1;
 
@@ -974,6 +1398,8 @@
     const clearedCount = toClear.size;
     state.clearedBlocks += clearedCount;
 
+    // 計算每個消除方塊的螢幕座標（用於粒子與高分閃電連線弧）
+    const clearedCoords = [];
     let avgX = 0;
     let avgY = 0;
     let primaryHex = stage.accent;
@@ -988,46 +1414,94 @@
       avgX += px;
       avgY += py;
       primaryHex = blk.isWild ? '#FFFFFF' : stage.palette[blk.colorIdx].hex;
-      spawnBlockExplosion(px, py, primaryHex, clearedCount >= 5 ? 18 : 13);
+      clearedCoords.push({ x: px, y: py, col: primaryHex });
+      spawnBlockExplosion(px, py, primaryHex, clearedCount >= 5 ? 14 : 10);
     });
+
+    // 高分特效：在相連消除的方塊之間閃出霓虹電弧！
+    if ((fxTier >= 1 || clearedCount >= 4) && clearedCoords.length >= 2) {
+      for (let i = 0; i < clearedCoords.length - 1; i++) {
+        spawnElectricArc(
+          clearedCoords[i].x, clearedCoords[i].y,
+          clearedCoords[i + 1].x, clearedCoords[i + 1].y,
+          clearedCoords[i].col
+        );
+      }
+    }
 
     avgX /= clearedCount;
     avgY /= clearedCount;
 
-    for (let s = 0; s < 6; s++) {
+    for (let s = 0; s < n; s++) {
       state.stacks[s] = state.stacks[s].filter((_, idx) => !toClear.has(`${s},${idx}`));
     }
 
     const remaining = state.stacks.reduce((acc, st) => acc + st.length, 0);
-    const perfectBonus = remaining === 0 ? 150 : 0;
+    const perfectClearBonus = remaining === 0 ? 150 : 0;
+
+    // osu! 踩拍精準判定加分（五邊形擁有專屬微幅寬容窗口）
+    const shapeCfg = getShape();
+    const prox = window.audioEngine.getBeatProximity();
+    let beatMult = 1.0;
+    let beatTag = '';
+    if (prox <= 0.15 + (shapeCfg.perfectBonus || 0)) {
+      beatMult = 1.22;
+      beatTag = '300';
+      state.perfectHits += 1;
+      window.audioEngine.playOsuHit(true, state.combo);
+    } else if (prox <= 0.27 + (shapeCfg.perfectBonus || 0)) {
+      beatMult = 1.1;
+      beatTag = '100';
+      window.audioEngine.playOsuHit(false, state.combo);
+    }
+
+    if (state.phase === 'tutorial') {
+      window.audioEngine.playClear(2, clearedCount, 1);
+      addShake(8);
+      spawnShockwave(primaryHex, state.coreApothem * 0.9, state.outerApothem * 1.25, 6);
+      spawnFloatingText(avgX, avgY - 12, '完美三消！', '#00FF94', 1.35);
+      return true;
+    }
 
     const bitBonusMult = 1 + stage.tier * 0.14;
     const basePts = clearedCount * clearedCount * 5;
     const comboFactor = 1 + (state.combo - 1) * 0.45;
     const chainFactor = 1 + (state.currentChain - 1) * 0.6;
-    const gained = Math.round((basePts * comboFactor * chainFactor + perfectBonus) * bitBonusMult);
+    const gained = Math.round((basePts * comboFactor * chainFactor + perfectClearBonus) * bitBonusMult * beatMult);
 
     addScore(gained);
 
-    const chargeGain = clearedCount * 5.4 + (state.combo - 1) * 2.5;
+    const chargeGain = clearedCount * 5.4 + (state.combo - 1) * 2.5 + (beatTag === '300' ? 3 : 0);
     state.overdrive = Math.min(100, state.overdrive + chargeGain);
 
     window.audioEngine.playClear(state.combo, clearedCount, state.currentChain);
-    addShake(Math.min(14, 4.5 + clearedCount * 1.1 + state.currentChain * 2.2));
+    addShake(Math.min(14, 4.2 + clearedCount * 1.0 + state.currentChain * 2.0));
     if (clearedCount >= 4 || state.currentChain >= 2) {
-      state.hitStop = 0.042;
+      state.hitStop = 0.038;
       state.flashColor = primaryHex;
-      state.flashAlpha = 0.2;
+      state.flashAlpha = 0.16 + fxTier * 0.025;
     }
 
+    // 高分追加雙層衝擊波
     spawnShockwave(primaryHex, state.coreApothem * 0.9, state.outerApothem * 1.18, clearedCount >= 5 ? 6 : 4);
+    if (fxTier >= 2 || state.combo >= 4) {
+      spawnShockwave(stage.secondary, state.coreApothem * 0.6, state.outerApothem * 1.38, 2.5);
+    }
 
     let label = `+${gained}`;
-    if (perfectBonus > 0) label = `★ PERFECT CLEAR +${gained}`;
-    else if (state.currentChain >= 2) label = `CHAIN x${state.currentChain}! +${gained}`;
-    else if (state.combo >= 3) label = `COMBO x${state.combo}! +${gained}`;
+    if (perfectClearBonus > 0) label = `全場清空 +${gained}`;
+    else if (state.currentChain >= 2) label = `連鎖 x${state.currentChain} +${gained}`;
+    else if (beatTag === '300') label = `300 PERFECT +${gained}`;
+    else if (beatTag === '100') label = `100 GREAT +${gained}`;
+    else if (state.combo >= 3) label = `${state.combo}x +${gained}`;
 
-    spawnFloatingText(avgX, avgY - 8, label, primaryHex, Math.min(1.45, 1 + (state.combo - 1) * 0.08));
+    spawnFloatingText(
+      avgX,
+      avgY - 8,
+      label,
+      beatTag === '300' ? '#FDE047' : primaryHex,
+      Math.min(1.4, 1 + (state.combo - 1) * 0.07)
+    );
 
     state.pendingChainTimer = 0.14;
     updateHudAll();
@@ -1038,7 +1512,7 @@
     state.score += pts;
     els.hudScore.classList.add('bump');
     clearTimeout(addScore._t);
-    addScore._t = setTimeout(() => els.hudScore.classList.remove('bump'), 130);
+    addScore._t = setTimeout(() => els.hudScore.classList.remove('bump'), 120);
     checkBitEvolution();
   }
 
@@ -1046,11 +1520,11 @@
     let overflowed = false;
     let dangerAny = false;
 
-    for (let s = 0; s < 6; s++) {
+    for (let s = 0; s < state.sides; s++) {
       const len = state.stacks[s].length;
-      state.dangerSlots[s] = len >= MAX_STACK - 1;
-      if (len >= MAX_STACK - 1) dangerAny = true;
-      if (len > MAX_STACK) overflowed = true;
+      state.dangerSlots[s] = len >= state.maxStack - 1;
+      if (len >= state.maxStack - 1) dangerAny = true;
+      if (len > state.maxStack) overflowed = true;
     }
 
     state.inDanger = dangerAny;
@@ -1066,30 +1540,20 @@
   // ================= HUD 更新 =================
   function updateHudAll() {
     const stage = getStage();
-    const nextStage = BIT_STAGES[state.stageIdx + 1];
+    const nextStage = getStage(state.stageIdx + 1);
 
-    const best = state.mode === 'daily'
-      ? Math.max(state.bestDaily, state.score)
-      : Math.max(state.bestArcade, state.score);
+    const best = Math.max(state.bestBySides[state.sides] || 0, state.score);
     els.hudBest.textContent = best.toLocaleString();
-    els.hudBpm.textContent = `${Math.round(state.bpm)} BPM`;
+    els.hudSynthPill.textContent = `${stage.synthLabel} · ${Math.round(state.bpm)} BPM`;
 
-    if (nextStage) {
-      const span = nextStage.minScore - stage.minScore;
-      const pct = Math.max(0, Math.min(100, ((state.score - stage.minScore) / span) * 100));
-      els.bitProgressFill.style.width = `${pct}%`;
-      const remain = Math.max(0, nextStage.minScore - state.score);
-      els.bitProgressText.textContent = `NEXT: ${nextStage.label} (-${remain})`;
-    } else {
-      els.bitProgressFill.style.width = '100%';
-      const overclock = Math.floor((state.score - stage.minScore) / 450);
-      els.bitProgressText.textContent = overclock > 0
-        ? `MAX 128-BIT · SINGULARITY +${overclock}`
-        : 'MAX 128-BIT · SINGULARITY';
-    }
+    const span = Math.max(1, nextStage.minScore - stage.minScore);
+    const pct = Math.max(0, Math.min(100, ((state.score - stage.minScore) / span) * 100));
+    els.bitProgressFill.style.width = `${pct}%`;
+    const remain = Math.max(0, nextStage.minScore - state.score);
+    els.bitProgressText.textContent = `距離 ${nextStage.label} 還差 ${remain}`;
 
     if (state.combo > 1 && state.comboTimer > 0) {
-      els.hudCombo.textContent = `COMBO x${state.combo}`;
+      els.hudCombo.textContent = `${state.combo}x COMBO`;
       els.hudCombo.classList.add('visible');
       els.hudCombo.classList.toggle('hot', state.combo >= 4);
     } else {
@@ -1101,10 +1565,13 @@
     const ready = odPct >= 100;
     els.btnOverdrive.disabled = !ready;
     els.btnOverdrive.classList.toggle('ready', ready);
-    els.overdriveHint.textContent = ready ? 'READY [SPACE]' : `${odPct}% [SPACE]`;
+    const touchUi = isTouchDevice();
+    els.overdriveHint.textContent = ready
+      ? (touchUi ? '點擊施放清場' : '點擊或按 SPACE 施放')
+      : (touchUi ? `${odPct}%` : `${odPct}% · SPACE`);
   }
 
-  // ================= 物理與主循環更新 =================
+  // ================= 主循環物理更新 =================
   function update(dt) {
     state.bgTime += dt;
     state.beatPulse = Math.max(0, state.beatPulse - dt * 3.8);
@@ -1114,7 +1581,12 @@
     state.rotateTrail *= Math.pow(0.001, dt);
     if (state.evolveBannerTimer > 0) state.evolveBannerTimer = Math.max(0, state.evolveBannerTimer - dt);
 
-    // 平滑採樣真實即時音頻頻譜
+    // osu! 逼近縮圈隨當前 BPM 持續收縮
+    const beatsPerSec = state.bpm / 60;
+    state.approachPhase -= dt * beatsPerSec;
+    if (state.approachPhase <= 0) state.approachPhase += 1;
+
+    // 頻譜平滑
     const rawSpec = window.audioEngine.getSpectrum(12);
     for (let i = 0; i < 12; i++) {
       const fallback = state.phase === 'playing' ? state.beatPulse * (0.45 + 0.35 * Math.sin(state.bgTime * 7 + i)) : 0;
@@ -1141,7 +1613,79 @@
     updateEffects(dt);
 
     if (state.phase === 'menu') {
-      state.currentAngle += dt * 0.28;
+      state.currentAngle += dt * 0.32;
+      return;
+    }
+
+    // 新手互動演示教學物理更新
+    if (state.phase === 'tutorial') {
+      const shape = getShape();
+      const angleDiff = state.targetAngle - state.currentAngle;
+      state.angularVel += angleDiff * shape.stiffness * dt;
+      state.angularVel *= Math.exp(-shape.damping * dt);
+      state.currentAngle += state.angularVel * dt;
+
+      for (let s = 0; s < state.sides; s++) {
+        const stack = state.stacks[s];
+        for (let l = 0; l < stack.length; l++) {
+          const blk = stack[l];
+          const targetDist = state.coreApothem + l * state.blockH;
+          blk.visualDist += (targetDist - blk.visualDist) * Math.min(1, dt * 20);
+          blk.squash = Math.max(0, blk.squash - dt * 6.5);
+          blk.flash = Math.max(0, blk.flash - dt * 2.5);
+        }
+      }
+
+      if (state.tutorial.waitingNext) {
+        state.tutorial.advanceTimer -= dt;
+        if (state.tutorial.advanceTimer <= 0) {
+          state.tutorial.waitingNext = false;
+          if (state.tutorial.step < 2) {
+            setupTutorialStep(state.tutorial.step + 1);
+          } else {
+            els.tutorialHud.classList.add('hidden');
+            els.bottomHud.classList.add('hidden');
+            els.tutorialDoneOverlay.classList.remove('hidden');
+          }
+        }
+        return;
+      }
+
+      // 步驟 2：緩慢降下青色方塊，未接中則溫柔重來、接中三消立即進入步驟 3
+      if (state.tutorial.step === 1) {
+        const speedFactor = state.fastDrop ? 3.2 : 1.0;
+        for (let i = state.falling.length - 1; i >= 0; i--) {
+          const b = state.falling[i];
+          b.dist -= b.speed * speedFactor * dt;
+
+          const slot = worldToSlot(b.worldLane);
+          const stack = state.stacks[slot];
+          const landingDist = state.coreApothem + stack.length * state.blockH;
+
+          if (b.dist <= landingDist) {
+            stack.push({
+              colorIdx: b.colorIdx,
+              isWild: false,
+              visualDist: landingDist + state.blockH * 0.2,
+              squash: 1.0,
+              flash: 1.0
+            });
+            state.falling.splice(i, 1);
+            window.audioEngine.playLand(0.3);
+
+            const matched = checkMatches(false);
+            if (matched) {
+              state.tutorial.waitingNext = true;
+              state.tutorial.advanceTimer = 0.85;
+            } else {
+              // 接錯面：溫柔重置該顆方塊並重新掉落，不卡死
+              stack.pop();
+              spawnFloatingText(state.cx, state.cy - state.coreApothem - 24, '差一點！把青色面對準軌道', '#FF66AB', 1.05);
+              spawnTutorialMatchBlock();
+            }
+          }
+        }
+      }
       return;
     }
 
@@ -1154,16 +1698,18 @@
 
     state.elapsedTime += dt;
 
-    const scoreBpmBoost = Math.min(12, state.score / 320);
-    const targetBpm = Math.min(174, stage.bpm + scoreBpmBoost + Math.min(6, (state.combo - 1) * 1.2));
+    const scoreBpmBoost = Math.min(8, state.score / 650);
+    const targetBpm = Math.min(182, stage.bpm + scoreBpmBoost + Math.min(4, (state.combo - 1) * 0.8));
     state.bpm += (targetBpm - state.bpm) * Math.min(1, dt * 3);
     state.peakBpm = Math.max(state.peakBpm, state.bpm);
 
     window.audioEngine.setMusicState({
       bitTier: stage.tier,
+      overclockLevel: stage.overclockLevel || 0,
       bpm: state.bpm,
       combo: state.comboTimer > 0 ? state.combo : 1,
-      danger: state.inDanger
+      danger: state.inDanger,
+      score: state.score
     });
 
     if (state.displayScore < state.score) {
@@ -1174,13 +1720,12 @@
     } else {
       els.hudScore.textContent = state.score.toLocaleString();
     }
-    els.hudBpm.textContent = `${Math.round(state.bpm)} BPM`;
+    els.hudSynthPill.textContent = `${stage.synthLabel} · ${Math.round(state.bpm)} BPM`;
 
-    const stiffness = 380;
-    const damping = 26;
+    const shapeSpring = getShape();
     const angleDiff = state.targetAngle - state.currentAngle;
-    state.angularVel += angleDiff * stiffness * dt;
-    state.angularVel *= Math.exp(-damping * dt);
+    state.angularVel += angleDiff * shapeSpring.stiffness * dt;
+    state.angularVel *= Math.exp(-shapeSpring.damping * dt);
     state.currentAngle += state.angularVel * dt;
 
     if (state.comboTimer > 0) {
@@ -1199,7 +1744,7 @@
       }
     }
 
-    for (let s = 0; s < 6; s++) {
+    for (let s = 0; s < state.sides; s++) {
       const stack = state.stacks[s];
       for (let l = 0; l < stack.length; l++) {
         const blk = stack[l];
@@ -1210,7 +1755,8 @@
       }
     }
 
-    const dynamicInterval = Math.max(0.58, stage.spawnInterval - Math.min(0.24, state.score / 10000));
+    const shape = getShape();
+    const dynamicInterval = Math.max(0.76, (stage.spawnInterval - Math.min(0.18, state.score / 18000)) * shape.spawnScale);
     state.spawnTimer -= dt * (state.fastDrop ? 1.9 : 1.0);
     if (state.spawnTimer <= 0) {
       spawnWave();
@@ -1236,8 +1782,8 @@
         });
         state.falling.splice(i, 1);
 
-        window.audioEngine.playLand(stack.length / MAX_STACK);
-        addShake(state.fastDrop ? 3.8 : 2.0);
+        window.audioEngine.playLand(stack.length / state.maxStack);
+        addShake(state.fastDrop ? 3.5 : 1.8);
 
         const ang = laneBaseAngle(b.worldLane, 0);
         const hx = state.cx + Math.cos(ang) * (landingDist + state.blockH * 0.4);
@@ -1247,14 +1793,21 @@
 
         const matched = checkMatches(false);
         if (!matched) {
+          // 即使沒三消，若主動加速落塊剛好踩在重拍上也給 osu! 清脆回饋與 +5 踩拍小分！
+          if (state.fastDrop && window.audioEngine.getBeatProximity() <= 0.14) {
+            state.perfectHits += 1;
+            addScore(5);
+            window.audioEngine.playOsuHit(true, state.combo);
+            spawnFloatingText(hx, hy - 10, '300', '#38BDF8', 0.85);
+          }
           if (checkOverflow()) return;
         }
       }
     }
 
     let dangerAny = false;
-    for (let s = 0; s < 6; s++) {
-      const isHigh = state.stacks[s].length >= MAX_STACK - 1;
+    for (let s = 0; s < state.sides; s++) {
+      const isHigh = state.stacks[s].length >= state.maxStack - 1;
       state.dangerSlots[s] = isHigh;
       if (isHigh) dangerAny = true;
     }
@@ -1280,6 +1833,11 @@
       if (w.alpha <= 0.02) state.shockwaves.splice(i, 1);
     }
 
+    for (let i = state.arcs.length - 1; i >= 0; i--) {
+      state.arcs[i].life -= dt;
+      if (state.arcs[i].life <= 0) state.arcs.splice(i, 1);
+    }
+
     for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
       const f = state.floatingTexts[i];
       f.y += f.vy * dt;
@@ -1289,30 +1847,41 @@
     }
   }
 
-  // ================= 8 大 BIT 外觀客製化 Canvas 精修渲染 =================
+  // ================= 60fps 精修 Canvas 渲染 =================
   function render() {
     const w = state.width;
     const h = state.height;
     const stage = state.phase === 'menu' ? BIT_STAGES[3] : getStage();
+    const fxTier = state.phase === 'menu' ? 1 : getEffectIntensity();
 
     // 1. 背景漸層
     const bgGrad = ctx.createRadialGradient(
       state.cx, state.cy, state.coreApothem * 0.35,
       state.cx, state.cy, Math.max(w, h) * 0.72
     );
-    if (stage.style === 'dnb64bit') {
-      const hue = (state.bgTime * 48) % 360;
-      bgGrad.addColorStop(0, `hsla(${hue}, 78%, ${14 + state.beatPulse * 8}%, 1)`);
+    if (stage.style === 'dnb64bit' || stage.style === 'prism') {
+      const hue = (state.bgTime * (stage.style === 'prism' ? 82 : 48)) % 360;
+      bgGrad.addColorStop(0, `hsla(${hue}, 82%, ${16 + state.beatPulse * 10}%, 1)`);
       bgGrad.addColorStop(0.52, '#060B18');
       bgGrad.addColorStop(1, '#020308');
-    } else if (stage.style === 'singularity128bit') {
+    } else if (stage.style === 'singularity128bit' || stage.style === 'omega') {
       const hue = (44 + Math.sin(state.bgTime * 1.4) * 26) % 360;
-      bgGrad.addColorStop(0, `hsla(${hue}, 82%, ${18 + state.beatPulse * 10}%, 1)`);
-      bgGrad.addColorStop(0.45, '#120C22');
+      bgGrad.addColorStop(0, `hsla(${hue}, 86%, ${20 + state.beatPulse * 11}%, 1)`);
+      bgGrad.addColorStop(0.45, stage.style === 'omega' ? '#170E2A' : '#120C22');
       bgGrad.addColorStop(1, '#020207');
+    } else if (stage.style === 'aurora') {
+      const hue = (172 + Math.sin(state.bgTime * 0.9) * 35) % 360;
+      bgGrad.addColorStop(0, `hsla(${hue}, 78%, ${16 + state.beatPulse * 9}%, 1)`);
+      bgGrad.addColorStop(0.55, '#051521');
+      bgGrad.addColorStop(1, '#02060D');
+    } else if (stage.style === 'hypernova') {
+      const hue = (14 + Math.sin(state.bgTime * 2.2) * 14) % 360;
+      bgGrad.addColorStop(0, `hsla(${hue}, 92%, ${20 + state.beatPulse * 10}%, 1)`);
+      bgGrad.addColorStop(0.5, '#190609');
+      bgGrad.addColorStop(1, '#060103');
     } else {
       const [r, g, b] = stage.bgInner;
-      const boost = Math.floor(state.beatPulse * 18);
+      const boost = Math.floor(state.beatPulse * (16 + fxTier * 4));
       bgGrad.addColorStop(0, `rgb(${r + boost}, ${g + boost}, ${b + boost})`);
       bgGrad.addColorStop(0.55, stage.bgMid);
       bgGrad.addColorStop(1, stage.bgOuter);
@@ -1323,60 +1892,80 @@
     ctx.save();
     ctx.translate(state.shakeX, state.shakeY);
 
-    // 2. 階段專屬背景幾何與光效
-    drawStageBackground(stage);
+    // 2. 階段與高分專屬背景幾何（自動適應 N 邊形）
+    drawStageBackground(stage, fxTier);
 
     // 3. 漂浮星塵微粒
     drawAmbientDots(stage);
 
-    // 4. 6 條軌道導引線
+    // 4. 軌道導引線
     drawLaneGuides(stage);
 
-    // 5. 外圍六角邊界 + 連擊倒數光條
+    // 5. 外圍 N 邊形邊界 + 連擊倒數光條 + osu! 逼近縮圈
     drawOuterBoundaryAndComboBar(stage);
+    if (state.phase === 'playing') {
+      drawOsuApproachRing(stage);
+    }
 
-    // 6. 落下方塊
-    drawFallingBlocks(stage);
+    // 6. 落下方塊 & 7. 已堆疊方塊（主選單不渲染舊局殘留方塊）
+    if (state.phase !== 'menu') {
+      drawFallingBlocks(stage);
+      drawStackedBlocks(stage);
+    }
 
-    // 7. 已堆疊方塊
-    drawStackedBlocks(stage);
+    // 8. 中心 N 邊形反應爐核心（含即時音頻頻譜光環）
+    drawPolyCore(stage);
 
-    // 8. 中心六角反應爐（含各階段專屬幾何核心＋即時音頻頻譜光環！）
-    drawHexCore(stage);
+    // 8.5 新手教學互動引導視覺（旋轉箭頭 / 目標對齊軌道光束）
+    if (state.phase === 'tutorial') {
+      drawTutorialGuides(stage);
+    }
 
-    // 9. 衝擊波圓環
+    // 9. 高分消除連線閃電弧（極輕量、無 shadowBlur 拖慢）
+    for (const arc of state.arcs) {
+      const a = Math.max(0, arc.life / arc.maxLife);
+      ctx.save();
+      ctx.globalAlpha = a * 0.9;
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(arc.x1, arc.y1);
+      ctx.lineTo(arc.mx, arc.my);
+      ctx.lineTo(arc.x2, arc.y2);
+      ctx.stroke();
+
+      ctx.globalAlpha = a * 0.55;
+      ctx.strokeStyle = arc.color;
+      ctx.lineWidth = 6;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 10. 衝擊波多邊形圓環
+    const cosHalf = getCosHalf();
     for (const sw of state.shockwaves) {
       ctx.save();
       ctx.globalAlpha = Math.max(0, sw.alpha);
       ctx.strokeStyle = sw.color;
       ctx.lineWidth = sw.lineWidth;
-      if (stage.tier >= 3) {
-        ctx.shadowBlur = 18;
-        ctx.shadowColor = sw.color;
-      }
-      drawHexagonPath(state.cx, state.cy, sw.radius / COS30, state.currentAngle);
+      drawPolygonPath(state.cx, state.cy, sw.radius / cosHalf, state.currentAngle);
       ctx.stroke();
       ctx.restore();
     }
 
-    // 10. 爆破粒子（方形像素 / 霓虹圓光點 / 水晶菱形）
+    // 11. 爆破粒子（高效批次繪製，不逐顆開 shadowBlur 確保 60fps！）
     for (const p of state.particles) {
       const ratio = Math.max(0, p.life / p.maxLife);
-      ctx.save();
       ctx.globalAlpha = ratio;
       ctx.fillStyle = p.color;
-      if (stage.tier >= 3) {
-        ctx.shadowBlur = 12;
-        ctx.shadowColor = p.color;
-      }
       const sz = p.size * ratio;
       if (p.shape === 'square') {
         ctx.fillRect(p.x - sz, p.y - sz, sz * 2, sz * 2);
       } else if (p.shape === 'diamond') {
         ctx.beginPath();
-        ctx.moveTo(p.x, p.y - sz * 1.4);
+        ctx.moveTo(p.x, p.y - sz * 1.45);
         ctx.lineTo(p.x + sz * 1.1, p.y);
-        ctx.lineTo(p.x, p.y + sz * 1.4);
+        ctx.lineTo(p.x, p.y + sz * 1.45);
         ctx.lineTo(p.x - sz * 1.1, p.y);
         ctx.closePath();
         ctx.fill();
@@ -1385,50 +1974,55 @@
         ctx.arc(p.x, p.y, sz, 0, Math.PI * 2);
         ctx.fill();
       }
-      ctx.restore();
     }
+    ctx.globalAlpha = 1;
 
-    // 11. 漂浮分數 / Combo 文字
+    // 12. 漂浮分數 / osu! 300 PERFECT 判定文字
     for (const f of state.floatingTexts) {
       const ratio = Math.max(0, f.life / f.maxLife);
       ctx.save();
       ctx.globalAlpha = Math.min(1, ratio * 1.4);
-      ctx.font = `900 ${Math.round(18 * f.scale)}px 'Orbitron', 'Noto Sans TC', sans-serif`;
+      ctx.font = `900 ${Math.round(17 * f.scale)}px 'Outfit', 'Noto Sans TC', sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.shadowBlur = stage.tier >= 3 ? 16 : 6;
-      ctx.shadowColor = f.color;
       ctx.fillStyle = '#ffffff';
-      ctx.fillText(f.text, f.x, f.y);
       ctx.strokeStyle = f.color;
-      ctx.lineWidth = 1.2;
+      ctx.lineWidth = 3;
       ctx.strokeText(f.text, f.x, f.y);
+      ctx.fillText(f.text, f.x, f.y);
       ctx.restore();
     }
 
-    // 12. 關卡與音色進化橫幅公告
+    // 13. 關卡與音色進化公告
     if (state.evolveBannerTimer > 0 && state.phase === 'playing') {
       const alpha = Math.min(1, state.evolveBannerTimer * 1.5);
-      const slideY = (1 - Math.min(1, (2.4 - state.evolveBannerTimer) * 5)) * 14;
+      const slideY = (1 - Math.min(1, (2.2 - state.evolveBannerTimer) * 5)) * 12;
       ctx.save();
       ctx.globalAlpha = alpha;
-      const yPos = state.cy - state.outerApothem - 42 + slideY;
+      const yPos = Math.max(138, state.cy - state.outerApothem / cosHalf - 28) + slideY;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.font = `900 21px 'Orbitron', sans-serif`;
-      ctx.shadowBlur = 22;
-      ctx.shadowColor = stage.accent;
+      ctx.font = `900 20px 'Outfit', 'Noto Sans TC', sans-serif`;
       ctx.fillStyle = stage.accent;
       ctx.fillText(state.evolveBannerText, state.cx, yPos);
 
-      ctx.font = `700 12px 'JetBrains Mono', monospace`;
-      ctx.shadowBlur = 0;
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
-      ctx.fillText(state.evolveBannerSub, state.cx, yPos + 22);
+      ctx.font = `600 12px 'Noto Sans TC', 'JetBrains Mono', sans-serif`;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.fillText(state.evolveBannerSub, state.cx, yPos + 21);
       ctx.restore();
     }
 
     ctx.restore();
+
+    // 14. 高分狂熱 FEVER 節拍邊緣微光 + 爆發全屏微閃
+    if (state.phase === 'playing' && (fxTier >= 3 || state.combo >= 5)) {
+      ctx.save();
+      ctx.globalAlpha = 0.08 + state.beatPulse * 0.14;
+      ctx.strokeStyle = stage.accent;
+      ctx.lineWidth = 8;
+      ctx.strokeRect(0, 0, w, h);
+      ctx.restore();
+    }
 
     if (state.flashAlpha > 0.005) {
       ctx.save();
@@ -1463,23 +2057,27 @@
     }
   }
 
-  function drawHexagonPath(cx, cy, vertexRadius, angleOffset) {
-    ctx.beginPath();
-    for (let i = 0; i < 6; i++) {
-      const a = -Math.PI / 2 - Math.PI / 6 + i * (Math.PI / 3) + angleOffset;
-      const x = cx + Math.cos(a) * vertexRadius;
-      const y = cy + Math.sin(a) * vertexRadius;
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    }
-    ctx.closePath();
+  // osu! 異曲同工：隨節拍收縮逼近核心的 Approach Ring！
+  function drawOsuApproachRing(stage) {
+    const cosHalf = getCosHalf();
+    const coreR = state.coreApothem / cosHalf;
+    const approachScale = 1.0 + state.approachPhase * 0.62;
+    const alpha = (1 - state.approachPhase) * 0.42;
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = stage.tier === 0 ? '#FFFFFF' : stage.secondary;
+    ctx.lineWidth = 2;
+    drawPolygonPath(state.cx, state.cy, coreR * approachScale, state.currentAngle);
+    ctx.stroke();
+    ctx.restore();
   }
 
-  function drawStageBackground(stage) {
+  function drawStageBackground(stage, fxTier) {
+    const cosHalf = getCosHalf();
     const pulseScale = 1 + state.beatPulse * (0.025 + stage.tier * 0.005);
     ctx.save();
 
-    // 1-BIT & 2-BIT：復古點陣直角像素網格
     if (stage.tier <= 1) {
       const step = 36;
       ctx.strokeStyle = stage.gridColor;
@@ -1496,12 +2094,11 @@
       ctx.stroke();
     }
 
-    // 16-BIT SYNTHWAVE：復古蒸氣波水平透視線
     if (stage.style === 'synth16bit') {
       ctx.strokeStyle = 'rgba(255, 138, 0, 0.09)';
       ctx.lineWidth = 1;
       const offset = (state.bgTime * 28) % 32;
-      for (let y = state.cy + 40; y < state.height; y += 26) {
+      for (let y = state.cy + 40; y < state.height; y += 28) {
         ctx.beginPath();
         ctx.moveTo(0, y + offset * 0.5);
         ctx.lineTo(state.width, y + offset * 0.5);
@@ -1509,10 +2106,10 @@
       }
     }
 
-    // 同心六角脈動網格（128-BIT 加入雙重神聖六芒星外陣！）
-    const rings = stage.tier <= 1 ? [1.2, 1.65] : [1.18, 1.52, 1.92, 2.38];
+    // 同心 N 邊形脈動網格
+    const rings = stage.tier <= 1 ? [1.18, 1.58] : [1.16, 1.48, 1.86, 2.28];
     rings.forEach((mult, idx) => {
-      const r = (state.outerApothem / COS30) * mult * pulseScale;
+      const r = (state.outerApothem / cosHalf) * mult * pulseScale;
       if (stage.style === 'dnb64bit') {
         const hue = (state.bgTime * 75 + idx * 55) % 360;
         ctx.strokeStyle = `hsla(${hue}, 95%, 65%, ${0.15 - idx * 0.02})`;
@@ -1523,43 +2120,118 @@
       } else {
         ctx.strokeStyle = stage.gridColor;
       }
-      ctx.lineWidth = idx === 0 ? 1.6 : 1;
+      ctx.lineWidth = idx === 0 ? 1.5 : 1;
       const spin = stage.tier >= 4
-        ? state.bgTime * (0.14 + stage.tier * 0.04) * (idx % 2 === 0 ? 1 : -1)
+        ? state.bgTime * (0.12 + stage.tier * 0.035) * (idx % 2 === 0 ? 1 : -1)
         : Math.sin(state.bgTime * 0.25 + idx) * 0.02;
-      drawHexagonPath(state.cx, state.cy, r, spin);
+      drawPolygonPath(state.cx, state.cy, r, spin);
       ctx.stroke();
 
-      // 128-BIT 額外繪製交錯六角形成神聖十二芒星陣
       if (stage.style === 'singularity128bit' && idx <= 1) {
-        drawHexagonPath(state.cx, state.cy, r * 1.03, -spin + Math.PI / 6);
+        drawPolygonPath(state.cx, state.cy, r * 1.03, -spin + Math.PI / state.sides);
         ctx.stroke();
       }
     });
 
-    // 32-BIT / 64-BIT / 128-BIT：高速星際衝刺流線（Warp Rays）
-    if (stage.tier >= 5) {
-      const rayCount = stage.tier === 7 ? 32 : (stage.tier === 6 ? 24 : 14);
+    // ========== 突破 128-BIT 五大超頻維度專屬背景奇觀（全程輕量 60fps） ==========
+    if (stage.style === 'hypernova') {
+      // 256-BIT HYPERNOVA：太陽日冕熾焰射線
+      const rays = 16;
+      const baseR = state.outerApothem / cosHalf;
+      for (let i = 0; i < rays; i++) {
+        const a = (i / rays) * Math.PI * 2 + state.bgTime * 0.45;
+        const flare = baseR * (1.28 + Math.sin(state.bgTime * 5 + i * 1.7) * 0.16 + state.beatPulse * 0.25);
+        ctx.strokeStyle = i % 2 === 0 ? 'rgba(255, 94, 58, 0.28)' : 'rgba(255, 214, 10, 0.24)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(state.cx + Math.cos(a) * (baseR * 0.92), state.cy + Math.sin(a) * (baseR * 0.92));
+        ctx.lineTo(state.cx + Math.cos(a) * flare, state.cy + Math.sin(a) * flare);
+        ctx.stroke();
+      }
+    } else if (stage.style === 'aurora') {
+      // 512-BIT CYBER AURORA：流動極光雙波浪絲帶
+      for (let band = 0; band < 2; band++) {
+        ctx.beginPath();
+        const yBase = state.cy + (band === 0 ? -state.height * 0.22 : state.height * 0.24);
+        for (let x = 0; x <= state.width; x += 36) {
+          const wave = Math.sin(x * 0.008 + state.bgTime * (1.6 + band * 0.5) + band * 2) * (34 + state.beatPulse * 24);
+          if (x === 0) ctx.moveTo(x, yBase + wave);
+          else ctx.lineTo(x, yBase + wave);
+        }
+        ctx.strokeStyle = band === 0 ? 'rgba(45, 212, 191, 0.22)' : 'rgba(167, 139, 250, 0.2)';
+        ctx.lineWidth = 18;
+        ctx.stroke();
+      }
+    } else if (stage.style === 'quantum') {
+      // 1K-BIT QUANTUM VOID：雙向交錯量子橢圓軌道環
+      const orbitR = (state.outerApothem / cosHalf) * 1.24;
+      for (let k = 0; k < 2; k++) {
+        ctx.save();
+        ctx.translate(state.cx, state.cy);
+        ctx.rotate(state.bgTime * (k === 0 ? 0.55 : -0.45) + k * Math.PI * 0.5);
+        ctx.scale(1.18, 0.48);
+        ctx.strokeStyle = k === 0 ? 'rgba(34, 211, 238, 0.28)' : 'rgba(232, 121, 249, 0.28)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, orbitR, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    } else if (stage.style === 'prism') {
+      // 2K-BIT PRISM MATRIX：全光譜萬花筒稜鏡星芒
+      const spokes = state.sides * 2;
+      const maxR = Math.max(state.width, state.height) * 0.65;
+      for (let i = 0; i < spokes; i++) {
+        const a = (i / spokes) * Math.PI * 2 + state.bgTime * 0.35;
+        const hue = (state.bgTime * 110 + i * (360 / spokes)) % 360;
+        ctx.strokeStyle = `hsla(${hue}, 100%, 66%, ${0.14 + state.beatPulse * 0.14})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(state.cx, state.cy);
+        ctx.lineTo(state.cx + Math.cos(a) * maxR, state.cy + Math.sin(a) * maxR);
+        ctx.stroke();
+      }
+    } else if (stage.style === 'omega') {
+      // 4K-BIT+ OMEGA ASCENSION：神聖幾何黃金光輪
+      const haloR = (state.outerApothem / cosHalf) * (1.2 + state.beatPulse * 0.08);
+      ctx.strokeStyle = 'rgba(254, 240, 138, 0.34)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(state.cx, state.cy, haloR, 0, Math.PI * 2);
+      ctx.stroke();
+      drawPolygonPath(state.cx, state.cy, haloR * 1.06, state.bgTime * 0.35, state.sides);
+      ctx.stroke();
+      drawPolygonPath(state.cx, state.cy, haloR * 1.06, -state.bgTime * 0.35 + Math.PI / state.sides, state.sides);
+      ctx.strokeStyle = 'rgba(192, 132, 252, 0.28)';
+      ctx.stroke();
+    }
+
+    // 高分特效（>= 420 分或 32-BIT 以上）：放射星際流線（Warp Rays）
+    if (stage.tier >= 5 || fxTier >= 2) {
+      const rayCount = stage.tier === 7 ? 28 : (stage.tier >= 6 ? 22 : (fxTier >= 2 ? 14 : 10));
+      const baseR = state.outerApothem / cosHalf;
       for (let i = 0; i < rayCount; i++) {
-        const a = (i / rayCount) * Math.PI * 2 + state.bgTime * 0.22;
-        const cycle = (state.bgTime * (0.85 + stage.tier * 0.14) + i * 0.37) % 1;
-        const r1 = state.outerApothem * (1.05 + cycle * 1.45);
-        const r2 = r1 + 26 + state.beatPulse * 26;
+        const a = (i / rayCount) * Math.PI * 2 + state.bgTime * 0.2;
+        const cycle = (state.bgTime * (0.8 + stage.tier * 0.13) + i * 0.37) % 1;
+        const r1 = baseR * (1.02 + cycle * 1.25);
+        const r2 = r1 + 22 + state.beatPulse * 24;
         if (stage.tier === 7) {
           ctx.strokeStyle = i % 2 === 0
-            ? `rgba(253, 224, 71, ${0.32 * (1 - cycle)})`
-            : `rgba(56, 189, 248, ${0.28 * (1 - cycle)})`;
+            ? `rgba(253, 224, 71, ${0.3 * (1 - cycle)})`
+            : `rgba(56, 189, 248, ${0.26 * (1 - cycle)})`;
         } else if (stage.tier === 6) {
-          ctx.strokeStyle = `hsla(${(state.bgTime * 120 + i * 25) % 360}, 100%, 70%, ${0.26 * (1 - cycle)})`;
+          ctx.strokeStyle = `hsla(${(state.bgTime * 120 + i * 25) % 360}, 100%, 70%, ${0.24 * (1 - cycle)})`;
         } else {
-          ctx.strokeStyle = `rgba(192, 132, 252, ${0.22 * (1 - cycle)})`;
+          ctx.strokeStyle = stage.accent;
+          ctx.globalAlpha = 0.2 * (1 - cycle);
         }
-        ctx.lineWidth = stage.tier === 7 ? 2 : 1.6;
+        ctx.lineWidth = stage.tier === 7 ? 2 : 1.5;
         ctx.beginPath();
         ctx.moveTo(state.cx + Math.cos(a) * r1, state.cy + Math.sin(a) * r1);
         ctx.lineTo(state.cx + Math.cos(a) * r2, state.cy + Math.sin(a) * r2);
         ctx.stroke();
       }
+      ctx.globalAlpha = 1;
     }
 
     ctx.restore();
@@ -1585,27 +2257,36 @@
   }
 
   function drawLaneGuides(stage) {
-    ctx.save();
-    const outerR = (state.outerApothem / COS30) * 1.48;
-    const innerR = state.coreApothem / COS30;
+    const n = state.sides;
+    const cosHalf = getCosHalf();
+    const half = getHalfArc();
+    const step = (Math.PI * 2) / n;
+    const outerR = (state.outerApothem / cosHalf) * 1.42;
+    const innerR = state.coreApothem / cosHalf;
 
-    for (let i = 0; i < 6; i++) {
-      const a = -Math.PI / 2 - Math.PI / 6 + i * (Math.PI / 3);
-      ctx.strokeStyle = stage.tier <= 1 ? 'rgba(255, 255, 255, 0.08)' : 'rgba(255, 255, 255, 0.055)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
+    ctx.save();
+    ctx.strokeStyle = stage.tier <= 1 ? 'rgba(255, 255, 255, 0.08)' : 'rgba(255, 255, 255, 0.055)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      const a = -Math.PI / 2 - half + i * step;
       ctx.moveTo(state.cx + Math.cos(a) * innerR, state.cy + Math.sin(a) * innerR);
       ctx.lineTo(state.cx + Math.cos(a) * outerR, state.cy + Math.sin(a) * outerR);
-      ctx.stroke();
     }
+    ctx.stroke();
     ctx.restore();
   }
 
   function drawOuterBoundaryAndComboBar(stage) {
-    const outerR = state.outerApothem / COS30;
+    const n = state.sides;
+    const cosHalf = getCosHalf();
+    const half = getHalfArc();
+    const step = (Math.PI * 2) / n;
+    const outerR = state.outerApothem / cosHalf;
+
     const verts = [];
-    for (let i = 0; i < 6; i++) {
-      const a = -Math.PI / 2 - Math.PI / 6 + i * (Math.PI / 3);
+    for (let i = 0; i < n; i++) {
+      const a = -Math.PI / 2 - half + i * step;
       verts.push({
         x: state.cx + Math.cos(a) * outerR,
         y: state.cy + Math.sin(a) * outerR
@@ -1627,16 +2308,14 @@
     ctx.stroke();
 
     if (state.phase === 'playing') {
-      for (let worldLane = 0; worldLane < 6; worldLane++) {
+      for (let worldLane = 0; worldLane < n; worldLane++) {
         const slot = worldToSlot(worldLane);
         if (state.dangerSlots[slot]) {
           const v1 = verts[worldLane];
-          const v2 = verts[(worldLane + 1) % 6];
+          const v2 = verts[(worldLane + 1) % n];
           ctx.save();
           ctx.strokeStyle = stage.tier === 0 ? '#FFFFFF' : '#FF2A85';
           ctx.lineWidth = 5;
-          ctx.shadowBlur = 18;
-          ctx.shadowColor = stage.tier === 0 ? '#FFFFFF' : '#FF2A85';
           ctx.globalAlpha = 0.55 + Math.sin(state.bgTime * 14) * 0.4;
           ctx.beginPath();
           ctx.moveTo(v1.x, v1.y);
@@ -1652,25 +2331,25 @@
       let barColor = stage.accent;
       if (stage.tier >= 3 && stage.tier < 7) {
         if (state.combo >= 6) barColor = '#FFE600';
-        else if (state.combo >= 4) barColor = '#FF2A85';
+        else if (state.combo >= 4) barColor = '#FF66AB';
         else if (state.combo >= 2) barColor = '#00FF94';
       }
 
       const segLen = Math.hypot(verts[1].x - verts[0].x, verts[1].y - verts[0].y);
-      const drawLen = segLen * 6 * progress;
+      const drawLen = segLen * n * progress;
 
       ctx.save();
       ctx.strokeStyle = barColor;
       ctx.lineWidth = 5.5;
       ctx.lineCap = stage.tier <= 2 ? 'butt' : 'round';
-      ctx.shadowBlur = stage.tier <= 1 ? 8 : 22;
+      ctx.shadowBlur = stage.tier <= 1 ? 6 : 16;
       ctx.shadowColor = barColor;
 
       let remaining = drawLen;
       ctx.beginPath();
-      for (let i = 0; i < 6 && remaining > 0; i++) {
+      for (let i = 0; i < n && remaining > 0; i++) {
         const p1 = verts[i];
-        const p2 = verts[(i + 1) % 6];
+        const p2 = verts[(i + 1) % n];
         if (i === 0) ctx.moveTo(p1.x, p1.y);
         if (remaining >= segLen) {
           ctx.lineTo(p2.x, p2.y);
@@ -1688,18 +2367,10 @@
     ctx.restore();
   }
 
-  function traceQuadPath(pts) {
-    ctx.beginPath();
-    ctx.moveTo(pts[0].x, pts[0].y);
-    ctx.lineTo(pts[1].x, pts[1].y);
-    ctx.lineTo(pts[2].x, pts[2].y);
-    ctx.lineTo(pts[3].x, pts[3].y);
-    ctx.closePath();
-  }
-
-  // ================= 8 種專屬方塊外觀材質渲染 =================
+  // ================= 8 種專屬方塊外觀材質（零破圖、高效能） =================
   function drawBlockTrapezoid(centerAngle, innerApothem, outerApothem, block, stage, isFalling = false) {
-    const inset = stage.tier <= 1 ? 0.028 : 0.022;
+    const shape = getShape();
+    const inset = shape.inset || (stage.tier <= 1 ? 0.028 : 0.022);
     const pts = getTrapezoidPoints(centerAngle, innerApothem, outerApothem, inset);
     const pal = stage.palette[block.colorIdx % stage.palette.length];
 
@@ -1713,24 +2384,18 @@
       grad.addColorStop(0.5, '#FFFFFF');
       grad.addColorStop(1, `hsl(${(hue + 120) % 360}, 100%, 60%)`);
       ctx.fillStyle = grad;
-      ctx.shadowBlur = 18;
-      ctx.shadowColor = `hsl(${hue}, 100%, 65%)`;
       ctx.fill();
     } else if (stage.style === 'mono1bit' || stage.style === 'lcd2bit') {
       ctx.fillStyle = pal.hex;
-      ctx.shadowBlur = isFalling ? 8 : 3;
-      ctx.shadowColor = pal.glow;
       ctx.fill();
 
       ctx.save();
-      ctx.shadowBlur = 0;
       ctx.clip();
       const midX = (pts[0].x + pts[1].x + pts[2].x + pts[3].x) / 4;
       const midY = (pts[0].y + pts[1].y + pts[2].y + pts[3].y) / 4;
 
       if (pal.pattern === 'stripe') {
-        // 在方塊自身旋轉座標系繪製足夠長度的斜線，轉動任何角度都不會斷裂閃爍
-        const span = Math.max(state.outerApothem * 1.4, Math.hypot(pts[2].x - pts[3].x, pts[2].y - pts[3].y));
+        const span = Math.max(state.outerApothem * 1.6, Math.hypot(pts[2].x - pts[3].x, pts[2].y - pts[3].y));
         ctx.translate(midX, midY);
         ctx.rotate(centerAngle + Math.PI / 2);
         ctx.strokeStyle = stage.style === 'mono1bit' ? 'rgba(10,12,18,0.65)' : 'rgba(8,25,10,0.45)';
@@ -1754,12 +2419,9 @@
       ctx.restore();
     } else if (stage.style === 'arcade4bit') {
       ctx.fillStyle = pal.hex;
-      ctx.shadowBlur = isFalling ? 10 : 5;
-      ctx.shadowColor = pal.glow;
       ctx.fill();
 
       ctx.save();
-      ctx.shadowBlur = 0;
       const hiPts = getTrapezoidPoints(centerAngle, outerApothem - state.blockH * 0.26, outerApothem, inset + 0.005);
       ctx.fillStyle = pal.light;
       ctx.globalAlpha = 0.65;
@@ -1767,20 +2429,20 @@
       ctx.fill();
       ctx.restore();
     } else {
-      // 8-BIT / 16-BIT / 32-BIT / 64-BIT / 128-BIT 進階光學材質
       const grad = ctx.createLinearGradient(pts[0].x, pts[0].y, pts[2].x, pts[2].y);
       grad.addColorStop(0, pal.dark);
       grad.addColorStop(0.38, pal.hex);
       grad.addColorStop(1, pal.light);
       ctx.fillStyle = grad;
-      ctx.shadowBlur = (isFalling ? 16 : 10) + (stage.tier - 3) * 3;
-      ctx.shadowColor = pal.glow;
+      if (isFalling) {
+        ctx.shadowBlur = 12;
+        ctx.shadowColor = pal.glow;
+      }
       ctx.fill();
+      ctx.shadowBlur = 0;
 
-      // 32-BIT ACID：動態全息斜向掃描反光（使用方塊本地旋轉座標避免截斷）
       if (stage.style === 'acid32bit') {
         ctx.save();
-        ctx.shadowBlur = 0;
         ctx.clip();
         const midX = (pts[0].x + pts[1].x + pts[2].x + pts[3].x) / 4;
         const midY = (pts[0].y + pts[1].y + pts[2].y + pts[3].y) / 4;
@@ -1788,7 +2450,7 @@
         const shimmer = (((state.bgTime * 1.9 + centerAngle) % 1.8) - 0.9) * width;
         ctx.translate(midX, midY);
         ctx.rotate(centerAngle + Math.PI / 2);
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.52)';
         ctx.lineWidth = 4;
         ctx.beginPath();
         ctx.moveTo(shimmer - 14, -state.blockH * 1.4);
@@ -1797,10 +2459,8 @@
         ctx.restore();
       }
 
-      // 64-BIT LIQUID D&B：水晶多面體稜面切割高光
       if (stage.style === 'dnb64bit') {
         ctx.save();
-        ctx.shadowBlur = 0;
         ctx.clip();
         const midX = (pts[0].x + pts[1].x + pts[2].x + pts[3].x) / 4;
         const midY = (pts[0].y + pts[1].y + pts[2].y + pts[3].y) / 4;
@@ -1820,21 +2480,20 @@
         ctx.restore();
       }
 
-      // 128-BIT SINGULARITY：液態白金內光線與脈衝亮核
-      if (stage.style === 'singularity128bit') {
+      if (stage.style === 'singularity128bit' || stage.style === 'quantum' || stage.style === 'omega' || stage.style === 'prism') {
         ctx.save();
-        ctx.shadowBlur = 0;
         ctx.clip();
         const innerPts = getTrapezoidPoints(centerAngle, innerApothem + state.blockH * 0.25, outerApothem - state.blockH * 0.25, inset + 0.025);
-        ctx.strokeStyle = `rgba(255, 255, 255, ${0.45 + state.beatPulse * 0.4})`;
-        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = stage.style === 'prism'
+          ? `hsla(${(state.bgTime * 140 + centerAngle * 80) % 360}, 100%, 78%, 0.78)`
+          : `rgba(255, 255, 255, ${0.48 + state.beatPulse * 0.4})`;
+        ctx.lineWidth = stage.style === 'quantum' ? 2.0 : 1.6;
         traceQuadPath(innerPts);
         ctx.stroke();
         ctx.restore();
       }
     }
 
-    // 重建完整方塊外框 Path（修正 ctx.restore() 不會還原 Path 的 Canvas 破圖問題）
     ctx.shadowBlur = 0;
     traceQuadPath(pts);
 
@@ -1850,7 +2509,7 @@
     ctx.stroke();
 
     if (block.flash > 0.05) {
-      ctx.globalAlpha = block.flash * 0.55;
+      ctx.globalAlpha = block.flash * 0.52;
       ctx.fillStyle = '#FFFFFF';
       ctx.fill();
     }
@@ -1865,15 +2524,10 @@
       const outer = b.dist + state.blockH * 0.92;
 
       if (state.fastDrop || stage.tier >= 3) {
-        const trailMult = state.fastDrop ? 2.1 : (0.55 + stage.tier * 0.14);
-        const tPts = getTrapezoidPoints(ang, outer, outer + state.blockH * trailMult, 0.035);
+        const trailMult = state.fastDrop ? 2.0 : (0.55 + stage.tier * 0.12);
+        const tPts = getTrapezoidPoints(ang, outer, outer + state.blockH * trailMult, 0.036);
         ctx.save();
-        ctx.beginPath();
-        ctx.moveTo(tPts[0].x, tPts[0].y);
-        ctx.lineTo(tPts[1].x, tPts[1].y);
-        ctx.lineTo(tPts[2].x, tPts[2].y);
-        ctx.lineTo(tPts[3].x, tPts[3].y);
-        ctx.closePath();
+        traceQuadPath(tPts);
         ctx.fillStyle = b.isWild ? 'rgba(255,255,255,0.28)' : stage.palette[b.colorIdx % stage.palette.length].glow;
         ctx.globalAlpha = state.fastDrop ? 0.34 : 0.16;
         ctx.fill();
@@ -1885,12 +2539,13 @@
   }
 
   function drawStackedBlocks(stage) {
-    for (let s = 0; s < 6; s++) {
+    for (let s = 0; s < state.sides; s++) {
       const stack = state.stacks[s];
+      if (!stack) continue;
       const ang = laneBaseAngle(s, state.currentAngle);
       for (let l = 0; l < stack.length; l++) {
         const blk = stack[l];
-        const squashOffset = blk.squash * state.blockH * 0.16;
+        const squashOffset = blk.squash * state.blockH * 0.15;
         const inner = blk.visualDist;
         const outer = blk.visualDist + state.blockH * 0.94 - squashOffset;
         drawBlockTrapezoid(ang, inner, outer, blk, stage, false);
@@ -1898,156 +2553,167 @@
     }
   }
 
-  // ================= 中心六角反應爐：8 種階段專屬核心幾何 ＋ 即時音頻頻譜光環 =================
   function drawCoreGeometry(stage, coreR) {
     ctx.save();
     ctx.translate(state.cx, state.cy);
 
-    // 1. 環繞中心 12 根即時音頻頻譜條（Audio Visualizer Ring）
+    // 即時 12 柱音頻頻譜光環
     if (state.phase === 'playing') {
       const bars = 12;
-      const baseR = coreR * 0.50;
+      const baseR = state.coreApothem * 0.56;
       for (let i = 0; i < bars; i++) {
         const val = state.spectrumSmoothed[i] || 0;
         const ang = (i / bars) * Math.PI * 2 + state.bgTime * (0.4 + stage.tier * 0.12);
-        const len = Math.max(2, val * coreR * (0.24 + stage.tier * 0.02));
-        const x1 = Math.cos(ang) * baseR;
-        const y1 = Math.sin(ang) * baseR;
-        const x2 = Math.cos(ang) * (baseR + len);
-        const y2 = Math.sin(ang) * (baseR + len);
-
+        const len = Math.max(2, val * state.coreApothem * (0.3 + stage.tier * 0.025));
         ctx.strokeStyle = stage.tier === 6
           ? `hsl(${(state.bgTime * 110 + i * 30) % 360}, 100%, 66%)`
           : (i % 2 === 0 ? stage.accent : stage.secondary);
         ctx.globalAlpha = 0.45 + val * 0.55;
-        ctx.lineWidth = stage.tier <= 1 ? 2 : 2.6;
+        ctx.lineWidth = stage.tier <= 1 ? 2 : 2.5;
         ctx.lineCap = stage.tier <= 2 ? 'butt' : 'round';
         ctx.beginPath();
-        ctx.moveTo(x1, y1);
-        ctx.lineTo(x2, y2);
+        ctx.moveTo(Math.cos(ang) * baseR, Math.sin(ang) * baseR);
+        ctx.lineTo(Math.cos(ang) * (baseR + len), Math.sin(ang) * (baseR + len));
         ctx.stroke();
       }
       ctx.globalAlpha = 1;
     }
 
-    // 2. 各階段專屬中央幾何圖騰
-    if (stage.tier === 0) {
-      // 1-BIT：極簡旋轉像素方框
-      ctx.rotate(state.bgTime * 0.6);
-      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
-      ctx.lineWidth = 1.4;
-      const s = coreR * 0.46;
-      ctx.strokeRect(-s, -s, s * 2, s * 2);
-    } else if (stage.tier === 1) {
-      // 2-BIT：掌機雙重旋轉菱形
-      ctx.strokeStyle = 'rgba(196, 240, 66, 0.35)';
-      ctx.lineWidth = 1.5;
-      [0.48, 0.64].forEach((m, i) => {
-        ctx.save();
-        ctx.rotate(state.bgTime * (i === 0 ? 0.8 : -0.5) + Math.PI / 4);
-        const s = coreR * m;
-        ctx.strokeRect(-s * 0.7, -s * 0.7, s * 1.4, s * 1.4);
-        ctx.restore();
-      });
-    } else if (stage.tier === 2) {
-      // 4-BIT：街機齒輪六角
-      drawHexagonPath(0, 0, coreR * 0.52, -state.currentAngle * 0.7);
-      ctx.strokeStyle = 'rgba(250, 204, 21, 0.45)';
-      ctx.lineWidth = 2;
+    // 內圈多邊形專屬幾何圖騰（3/4/5/6 邊形各有獨特視覺識別！）
+    const innerScale = state.sides === 3 ? 0.44 : (state.sides === 4 ? 0.56 : 0.52);
+    drawPolygonPath(0, 0, coreR * innerScale, -state.currentAngle * 0.65);
+    ctx.strokeStyle = stage.accent;
+    ctx.globalAlpha = 0.35 + state.beatPulse * 0.25;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    if (state.sides === 3) {
+      // 三邊形專屬：倒置三角共振核心
+      drawPolygonPath(0, 0, coreR * 0.66, state.currentAngle + Math.PI, 3);
+      ctx.strokeStyle = stage.secondary;
+      ctx.globalAlpha = 0.22 + state.beatPulse * 0.22;
+      ctx.lineWidth = 1.2;
       ctx.stroke();
-    } else if (stage.tier === 3) {
-      // 8-BIT FM：雙層對向旋轉能量環
-      [0.46, 0.62].forEach((m, i) => {
-        drawHexagonPath(0, 0, coreR * m, state.bgTime * (i === 0 ? 1.1 : -0.9));
-        ctx.strokeStyle = i === 0 ? 'rgba(0, 240, 255, 0.45)' : 'rgba(255, 42, 133, 0.32)';
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-      });
-    } else if (stage.tier === 4) {
-      // 16-BIT SYNTHWAVE：經典蒸氣波條紋夕陽圓盤
-      const sunR = coreR * 0.48;
-      const sunGrad = ctx.createLinearGradient(0, -sunR, 0, sunR);
-      sunGrad.addColorStop(0, 'rgba(255, 230, 0, 0.36)');
-      sunGrad.addColorStop(1, 'rgba(255, 30, 142, 0.36)');
-      ctx.fillStyle = sunGrad;
+    } else if (state.sides === 4) {
+      // 四邊形專屬：對角十字準星脈衝
+      const diagR = coreR * 0.68;
+      ctx.strokeStyle = stage.secondary;
+      ctx.globalAlpha = 0.22 + state.beatPulse * 0.2;
+      ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.arc(0, 0, sunR, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#150726';
-      ctx.lineWidth = 2.5;
-      for (let y = 2; y < sunR; y += 6) {
-        ctx.beginPath();
-        ctx.moveTo(-sunR, y);
-        ctx.lineTo(sunR, y);
-        ctx.stroke();
+      for (let i = 0; i < 4; i++) {
+        const a = state.currentAngle + Math.PI / 4 + i * (Math.PI / 2);
+        ctx.moveTo(Math.cos(a) * (diagR * 0.38), Math.sin(a) * (diagR * 0.38));
+        ctx.lineTo(Math.cos(a) * diagR, Math.sin(a) * diagR);
       }
-    } else if (stage.tier === 5) {
-      // 32-BIT ACID：電漿螺旋雙三角
-      [0, Math.PI].forEach((off, idx) => {
-        ctx.save();
-        ctx.rotate(state.bgTime * (idx === 0 ? 1.5 : -1.5) + off);
-        ctx.strokeStyle = idx === 0 ? 'rgba(192, 132, 252, 0.55)' : 'rgba(0, 240, 255, 0.45)';
-        ctx.lineWidth = 1.8;
-        ctx.beginPath();
-        for (let k = 0; k < 3; k++) {
-          const a = (k * Math.PI * 2) / 3;
-          const x = Math.cos(a) * coreR * 0.56;
-          const y = Math.sin(a) * coreR * 0.56;
-          if (k === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
-        ctx.closePath();
-        ctx.stroke();
-        ctx.restore();
-      });
-    } else if (stage.tier === 6) {
-      // 64-BIT LIQUID D&B：虹彩棱鏡脈動雙六角
-      const hue = (state.bgTime * 120) % 360;
-      drawHexagonPath(0, 0, coreR * (0.48 + state.beatPulse * 0.1), state.bgTime * 1.2);
-      ctx.strokeStyle = `hsla(${hue}, 100%, 68%, 0.65)`;
-      ctx.lineWidth = 2;
       ctx.stroke();
-      drawHexagonPath(0, 0, coreR * 0.64, -state.bgTime * 0.9);
-      ctx.strokeStyle = `hsla(${(hue + 140) % 360}, 100%, 68%, 0.45)`;
-      ctx.lineWidth = 1.5;
+    } else if (state.sides === 5) {
+      // 五邊形專屬：osu! 五芒星節拍共振線
+      const starR = coreR * 0.72;
+      ctx.strokeStyle = stage.secondary;
+      ctx.globalAlpha = 0.25 + state.beatPulse * 0.35;
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      for (let i = 0; i < 5; i++) {
+        const a1 = -Math.PI / 2 - Math.PI / 5 + i * ((Math.PI * 2) / 5) + state.currentAngle;
+        const a2 = -Math.PI / 2 - Math.PI / 5 + ((i + 2) % 5) * ((Math.PI * 2) / 5) + state.currentAngle;
+        ctx.moveTo(Math.cos(a1) * starR, Math.sin(a1) * starR);
+        ctx.lineTo(Math.cos(a2) * starR, Math.sin(a2) * starR);
+      }
       ctx.stroke();
-    } else if (stage.tier >= 7) {
-      // 128-BIT SINGULARITY：神聖幾何雙重六芒星陣！
-      [0, Math.PI / 3].forEach((off, idx) => {
-        ctx.save();
-        ctx.rotate(state.bgTime * (idx === 0 ? 1.2 : -1.2) + off);
-        ctx.strokeStyle = idx === 0 ? 'rgba(253, 224, 71, 0.78)' : 'rgba(56, 189, 248, 0.7)';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        for (let k = 0; k < 3; k++) {
-          const a = (k * Math.PI * 2) / 3;
-          const r = coreR * (0.62 + state.beatPulse * 0.08);
-          const x = Math.cos(a) * r;
-          const y = Math.sin(a) * r;
-          if (k === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
-        ctx.closePath();
-        ctx.stroke();
-        ctx.restore();
-      });
+    }
+
+    if (stage.tier >= 4) {
+      drawPolygonPath(0, 0, coreR * (innerScale * 0.72), state.bgTime * 1.1);
+      ctx.strokeStyle = stage.secondary;
+      ctx.globalAlpha = 0.35;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // 新手互動教學專屬 Canvas 動態引導圖示
+  function drawTutorialGuides(stage) {
+    const step = state.tutorial.step;
+    const pulse = 0.55 + Math.sin(state.bgTime * 6) * 0.35;
+    ctx.save();
+
+    if (step === 0 && !state.tutorial.waitingNext) {
+      // 畫左右兩側呼吸旋轉弧形箭頭
+      const r = state.coreApothem * 1.95;
+      ctx.strokeStyle = stage.accent;
+      ctx.lineWidth = 3;
+      ctx.globalAlpha = pulse;
+      ctx.lineCap = 'round';
+
+      // 左側逆時針提示弧
+      ctx.beginPath();
+      ctx.arc(state.cx, state.cy, r, Math.PI * 0.72, Math.PI * 1.28);
+      ctx.stroke();
+      // 右側順時針提示弧
+      ctx.beginPath();
+      ctx.arc(state.cx, state.cy, r, -Math.PI * 0.28, Math.PI * 0.28);
+      ctx.stroke();
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = "900 18px 'Outfit', 'Noto Sans TC', sans-serif";
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('↺ 左轉', state.cx - r - 38, state.cy);
+      ctx.fillText('右轉 ↻', state.cx + r + 38, state.cy);
+    } else if (step === 1 && !state.tutorial.waitingNext) {
+      // 標示方塊落下軌道光束，以及發光的目標同色面
+      const laneAng = laneBaseAngle(state.tutorial.targetLane, 0);
+      const slotAng = laneBaseAngle(state.tutorial.targetSlot, state.currentAngle);
+      const aligned = worldToSlot(state.tutorial.targetLane) === state.tutorial.targetSlot;
+
+      ctx.strokeStyle = aligned ? '#00FF94' : '#00F0FF';
+      ctx.lineWidth = aligned ? 4 : 2.5;
+      ctx.setLineDash([8, 8]);
+      ctx.globalAlpha = 0.75;
+      ctx.beginPath();
+      ctx.moveTo(state.cx + Math.cos(laneAng) * (state.coreApothem + state.blockH * 2.2), state.cy + Math.sin(laneAng) * (state.coreApothem + state.blockH * 2.2));
+      ctx.lineTo(state.cx + Math.cos(laneAng) * (state.spawnApothem * 0.95), state.cy + Math.sin(laneAng) * (state.spawnApothem * 0.95));
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 在目標青色堆疊外緣標註「對準這裡！」或「已對齊！」
+      const labelDist = state.coreApothem + state.blockH * 3.15;
+      const lx = state.cx + Math.cos(slotAng) * labelDist;
+      const ly = state.cy + Math.sin(slotAng) * labelDist;
+      ctx.globalAlpha = 0.95;
+      ctx.font = "900 13px 'Noto Sans TC', sans-serif";
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = aligned ? '#00FF94' : '#FDE047';
+      ctx.fillText(aligned ? '✓ 已對齊！' : '把這面轉到虛線下', lx, ly);
+    } else if (step === 2 && !state.tutorial.waitingNext) {
+      // 核心脈衝提示施放清場
+      const cosHalf = getCosHalf();
+      const ringR = (state.coreApothem / cosHalf) * (1.28 + Math.sin(state.bgTime * 7) * 0.08);
+      ctx.strokeStyle = '#00FF94';
+      ctx.lineWidth = 3;
+      ctx.globalAlpha = pulse;
+      drawPolygonPath(state.cx, state.cy, ringR, state.currentAngle);
+      ctx.stroke();
     }
 
     ctx.restore();
   }
 
-  function drawHexCore(stage) {
+  function drawPolyCore(stage) {
+    const cosHalf = getCosHalf();
     const pulse = 1 + state.beatPulse * (0.045 + stage.tier * 0.008);
-    const coreR = (state.coreApothem / COS30) * pulse;
+    const coreR = (state.coreApothem / cosHalf) * pulse;
 
     ctx.save();
 
     if (Math.abs(state.rotateTrail) > 0.05) {
       ctx.save();
-      ctx.globalAlpha = Math.min(0.35, Math.abs(state.rotateTrail) * 0.35);
+      ctx.globalAlpha = Math.min(0.32, Math.abs(state.rotateTrail) * 0.32);
       ctx.strokeStyle = stage.accent;
       ctx.lineWidth = 3;
-      drawHexagonPath(state.cx, state.cy, coreR * 1.06, state.currentAngle - state.rotateTrail * 0.18);
+      drawPolygonPath(state.cx, state.cy, coreR * 1.06, state.currentAngle - state.rotateTrail * 0.18);
       ctx.stroke();
       ctx.restore();
     }
@@ -2056,44 +2722,42 @@
     coreGrad.addColorStop(0, stage.tier === 0 ? '#181a20' : stage.tier === 1 ? '#133217' : stage.tier === 7 ? '#2c2310' : '#1b2646');
     coreGrad.addColorStop(1, '#070a14');
 
-    drawHexagonPath(state.cx, state.cy, coreR, state.currentAngle);
+    drawPolygonPath(state.cx, state.cy, coreR, state.currentAngle);
     ctx.fillStyle = coreGrad;
     ctx.fill();
 
     let borderCol = state.overdrive >= 100 ? '#00FF94' : (state.inDanger ? '#FF2A85' : stage.accent);
-    if (stage.style === 'dnb64bit' && !state.inDanger) {
-      borderCol = `hsl(${(state.bgTime * 110) % 360}, 100%, 66%)`;
+    if ((stage.style === 'dnb64bit' || stage.style === 'prism') && !state.inDanger) {
+      borderCol = `hsl(${(state.bgTime * 130) % 360}, 100%, 68%)`;
     }
     ctx.strokeStyle = borderCol;
-    ctx.lineWidth = stage.tier >= 5 ? 3.8 : 3;
-    ctx.shadowBlur = stage.tier <= 1 ? 8 : (18 + state.beatPulse * 16);
+    ctx.lineWidth = stage.tier >= 5 ? 3.5 : 2.8;
+    ctx.shadowBlur = stage.tier <= 1 ? 6 : (14 + state.beatPulse * 12);
     ctx.shadowColor = borderCol;
     ctx.stroke();
 
-    // 繪製階段專屬核心幾何與即時音頻頻譜
     ctx.shadowBlur = 0;
     drawCoreGeometry(stage, coreR);
 
-    if (state.phase === 'playing') {
-      // 外環過載能量條
-      const arcR = coreR * 0.74;
+    if (state.phase === 'playing' || state.phase === 'tutorial') {
+      // 過載進度弧
+      const arcR = state.coreApothem * 0.78;
       ctx.beginPath();
       ctx.arc(state.cx, state.cy, arcR, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (state.overdrive / 100));
       ctx.strokeStyle = state.overdrive >= 100 ? '#00FF94' : stage.accent;
-      ctx.lineWidth = 3.2;
+      ctx.lineWidth = 3;
       ctx.lineCap = 'round';
       ctx.stroke();
 
-      // 中心數字（BIT 等級 / Combo 倍率）
+      // 中心數字
+      const shortBit = formatBitShort(stage.bits);
       ctx.fillStyle = state.combo > 1 ? stage.accent : '#FFFFFF';
-      ctx.font = `900 ${Math.round(state.coreApothem * (stage.bits >= 100 ? 0.27 : 0.33))}px 'Orbitron', sans-serif`;
+      ctx.font = `900 ${Math.round(state.coreApothem * (shortBit.length >= 4 ? 0.30 : (shortBit.length >= 3 ? 0.34 : 0.42)))}px 'Outfit', sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.shadowBlur = 12;
-      ctx.shadowColor = stage.accent;
-      const centerLabel = state.combo > 1
-        ? `x${state.combo}`
-        : (state.overdrive >= 100 ? '⚡' : `${stage.bits}B`);
+      const centerLabel = state.phase === 'tutorial'
+        ? (state.overdrive >= 100 ? '⚡' : `${state.tutorial.step + 1}/3`)
+        : (state.combo > 1 ? `${state.combo}x` : (state.overdrive >= 100 ? '⚡' : shortBit));
       ctx.fillText(centerLabel, state.cx, state.cy + 1);
     }
 
@@ -2106,6 +2770,7 @@
     const W = shareCanvas.width;
     const H = shareCanvas.height;
     const stage = getStage(state.maxStageIdx);
+    const shape = getShape();
 
     const grad = sCtx.createLinearGradient(0, 0, W, H);
     grad.addColorStop(0, '#050812');
@@ -2116,10 +2781,12 @@
 
     sCtx.save();
     sCtx.translate(W / 2, 465);
+    const step = (Math.PI * 2) / state.sides;
+    const half = Math.PI / state.sides;
     [240, 310, 385].forEach((r, idx) => {
       sCtx.beginPath();
-      for (let i = 0; i < 6; i++) {
-        const a = -Math.PI / 2 - Math.PI / 6 + i * (Math.PI / 3);
+      for (let i = 0; i < state.sides; i++) {
+        const a = -Math.PI / 2 - half + i * step;
         const x = Math.cos(a) * r;
         const y = Math.sin(a) * r;
         if (i === 0) sCtx.moveTo(x, y);
@@ -2134,33 +2801,29 @@
 
     sCtx.textAlign = 'center';
     sCtx.fillStyle = stage.accent;
-    sCtx.font = "700 28px 'Orbitron', sans-serif";
+    sCtx.font = "700 28px 'Outfit', 'Noto Sans TC', sans-serif";
     const modeTitle = state.mode === 'daily'
-      ? `DAILY CHALLENGE // ${getTodayString()}`
-      : `BIT EVOLUTION // ${stage.synthLabel}`;
+      ? `每日同局 · ${getTodayString()} · ${shape.name}`
+      : `無盡挑戰 · ${shape.name} · ${stage.synthLabel}`;
     sCtx.fillText(modeTitle, W / 2, 115);
 
     sCtx.fillStyle = '#FFFFFF';
-    sCtx.font = "900 72px 'Orbitron', sans-serif";
+    sCtx.font = "900 72px 'Outfit', sans-serif";
     sCtx.fillText('NEON HEX // BITS', W / 2, 195);
 
     sCtx.fillStyle = stage.accent;
     sCtx.font = "700 32px 'JetBrains Mono', monospace";
     sCtx.fillText(`${stage.label} · ${stage.name}`, W / 2, 395);
 
-    sCtx.save();
-    sCtx.shadowBlur = 40;
-    sCtx.shadowColor = stage.accent;
     sCtx.fillStyle = '#FFFFFF';
     sCtx.font = "700 132px 'JetBrains Mono', monospace";
     sCtx.fillText(state.score.toLocaleString(), W / 2, 520);
-    sCtx.restore();
 
     const cards = [
-      { label: 'MAX BIT TIER', val: stage.label, col: stage.accent },
-      { label: 'MAX COMBO', val: `x${state.maxCombo}`, col: '#00F0FF' },
-      { label: 'BLOCKS CLEARED', val: `${state.clearedBlocks}`, col: '#00FF94' },
-      { label: 'PEAK TEMPO', val: `${Math.round(state.peakBpm)} BPM`, col: '#FF2A85' }
+      { label: '最高位元', val: stage.label, col: stage.accent },
+      { label: '最高連擊', val: `${state.maxCombo}x`, col: '#38BDF8' },
+      { label: '踩拍精準', val: `${state.perfectHits}`, col: '#FDE047' },
+      { label: '消除方塊', val: `${state.clearedBlocks}`, col: '#00FF94' }
     ];
 
     const startY = 760;
@@ -2175,16 +2838,17 @@
       const x = leftX + colIdx * (cardW + gap);
       const y = startY + rowIdx * (cardH + gap);
 
-      sCtx.fillStyle = 'rgba(255, 255, 255, 0.045)';
+      sCtx.fillStyle = 'rgba(255, 255, 255, 0.05)';
       sCtx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
       sCtx.lineWidth = 2;
-      roundRect(sCtx, x, y, cardW, cardH, 24);
+      sCtx.beginPath();
+      sCtx.roundRect(x, y, cardW, cardH, 24);
       sCtx.fill();
       sCtx.stroke();
 
       sCtx.textAlign = 'left';
       sCtx.fillStyle = '#8b9bb8';
-      sCtx.font = "700 22px 'Orbitron', sans-serif";
+      sCtx.font = "700 22px 'Noto Sans TC', sans-serif";
       sCtx.fillText(c.label, x + 32, y + 54);
 
       sCtx.fillStyle = c.col;
@@ -2195,40 +2859,29 @@
     sCtx.textAlign = 'center';
     sCtx.fillStyle = 'rgba(255, 255, 255, 0.45)';
     sCtx.font = "500 24px 'Noto Sans TC', sans-serif";
-    sCtx.fillText('從 1-BIT 起跳，你能突破 128-BIT 奇點嗎？ #NeonHexBits', W / 2, 1245);
+    sCtx.fillText('neon-hex-bits.vercel.app · 從 1-BIT 挑戰 128-BIT！', W / 2, 1245);
 
     const link = document.createElement('a');
-    link.download = `neon-hex-bits-${stage.label}-${state.score}-${getTodayString()}.png`;
+    link.download = `neon-hex-${shape.sides}s-${stage.label}-${state.score}.png`;
     link.href = shareCanvas.toDataURL('image/png');
     link.click();
 
     window.audioEngine.vibrate([15, 20, 25]);
-    showToast('CARD SAVED // PNG');
+    showToast('已下載戰績圖卡（PNG）');
   }
 
-  function roundRect(c, x, y, w, h, r) {
-    c.beginPath();
-    c.moveTo(x + r, y);
-    c.arcTo(x + w, y, x + w, y + h, r);
-    c.arcTo(x + w, y + h, x, y + h, r);
-    c.arcTo(x, y + h, x, y, r);
-    c.arcTo(x, y, x + w, y, r);
-    c.closePath();
-  }
-
-  // ================= 全球排行榜 API 串接 =================
+  // ================= 全球排行榜 API 串接（支援 3/4/5/6 邊形獨立分榜 ＋ 今日榜／總榜 ＋ 留空自動編號） =================
   const lbState = {
-    mode: 'arcade',
+    mode: 'daily',
+    sides: 6,
     submittedThisRun: false,
     myEntryId: null,
     submitting: false
   };
 
-  // 若在同網域 (Vercel) 直接打相對路徑；在 GitHub Pages 等純靜態環境自動導向正式 Vercel API
   function getLeaderboardApiUrl() {
     const host = window.location.hostname;
     if (host.endsWith('vercel.app')) return '/api/leaderboard';
-    if (host === '127.0.0.1' || host === 'localhost') return 'https://neon-hex-bits.vercel.app/api/leaderboard';
     return 'https://neon-hex-bits.vercel.app/api/leaderboard';
   }
 
@@ -2244,7 +2897,7 @@
       els.lbSubmitBox.classList.remove('hidden');
       els.lbSubmitForm.classList.remove('hidden');
       els.btnSubmitScore.disabled = false;
-      els.btnSubmitScore.textContent = 'SUBMIT';
+      els.btnSubmitScore.textContent = '送出上榜';
     } else {
       els.lbSubmitBox.classList.add('hidden');
     }
@@ -2256,8 +2909,8 @@
       const empty = document.createElement('div');
       empty.className = 'lb-empty';
       empty.textContent = lbState.mode === 'daily'
-        ? 'TODAY HAS NO RECORDS YET // 成為今日第一位上榜玩家！'
-        : 'NO RECORDS YET // 搶下全球第一位紀錄！';
+        ? '今日尚無紀錄，成為今天第一位上榜的玩家吧！'
+        : '尚無紀錄，搶下全球第一位紀錄！';
       els.lbList.appendChild(empty);
       return;
     }
@@ -2287,7 +2940,7 @@
 
       const colBit = document.createElement('span');
       colBit.className = 'lb-bit';
-      colBit.textContent = `${item.maxBits || 1}B`;
+      colBit.textContent = formatBitShort(item.maxBits || 1);
 
       const colScore = document.createElement('span');
       colScore.className = 'lb-score';
@@ -2301,35 +2954,43 @@
     });
   }
 
-  async function fetchLeaderboard(mode = lbState.mode) {
+  async function fetchLeaderboard(mode = lbState.mode, sides = lbState.sides) {
     lbState.mode = mode === 'daily' ? 'daily' : 'arcade';
+    lbState.sides = [3, 4, 5, 6].includes(Number(sides)) ? Number(sides) : 6;
     els.lbTabArcade.classList.toggle('active', lbState.mode === 'arcade');
     els.lbTabDaily.classList.toggle('active', lbState.mode === 'daily');
-    els.lbList.innerHTML = '<div class="lb-empty">SYNCING GLOBAL DATA...</div>';
-    els.lbMeta.textContent = 'CONNECTING...';
+    lbShapeBtns.forEach((b) => b.classList.toggle('active', Number(b.dataset.lbSides) === lbState.sides));
+    const shapeName = (SHAPE_PRESETS[lbState.sides] || SHAPE_PRESETS[6]).name;
+
+    els.lbList.innerHTML = `<div class="lb-empty">正在載入 ${shapeName} 榜單...</div>`;
+    els.lbMeta.textContent = '同步中...';
 
     try {
       const api = getLeaderboardApiUrl();
-      const qs = new URLSearchParams({ mode: lbState.mode, date: getTodayString() });
+      const qs = new URLSearchParams({
+        mode: lbState.mode,
+        sides: String(lbState.sides),
+        date: getTodayString()
+      });
       const res = await fetch(`${api}?${qs.toString()}`, { cache: 'no-store' });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       if (!data.ok) throw new Error(data.error || 'LOAD_FAILED');
 
       renderLeaderboardRows(data.entries || []);
-      const modeTag = lbState.mode === 'daily' ? `DAILY ${data.date}` : 'ALL-TIME';
+      const modeTag = lbState.mode === 'daily' ? `今日榜 ${data.date}` : '總榜';
       els.lbMeta.textContent = data.persistent
-        ? `LIVE CLOUD · ${modeTag}`
-        : `SYNCED · ${modeTag}`;
+        ? `雲端同步 · ${shapeName} · ${modeTag}`
+        : `已同步 · ${shapeName} · ${modeTag}`;
     } catch (_) {
-      els.lbList.innerHTML = '<div class="lb-empty">UNABLE TO REACH LEADERBOARD SERVER<br>請確認網路連線或稍後重新整理</div>';
-      els.lbMeta.textContent = 'OFFLINE';
+      els.lbList.innerHTML = '<div class="lb-empty">目前無法連線至排行榜伺服器<br>請稍後重新整理</div>';
+      els.lbMeta.textContent = '離線';
     }
   }
 
-  function openLeaderboard(preferredMode) {
+  function openLeaderboard(preferredMode, preferredSides) {
     els.leaderboardOverlay.classList.remove('hidden');
-    fetchLeaderboard(preferredMode || state.mode || 'arcade');
+    fetchLeaderboard(preferredMode || 'daily', preferredSides || state.sides);
   }
 
   function closeLeaderboard() {
@@ -2340,10 +3001,11 @@
     e.preventDefault();
     if (lbState.submitting || lbState.submittedThisRun || state.score <= 0) return;
 
-    const rawName = els.lbNameInput.value.trim();
-    const playerName = rawName.slice(0, 14) || 'ANON';
-    localStorage.setItem('neonhex_player_name', playerName);
-    els.lbNameInput.value = playerName;
+    // 留空時傳空字串給後端，讓系統自動編派專屬號碼代號（如 PLAYER #001）
+    const rawName = els.lbNameInput.value.trim().slice(0, 14);
+    if (rawName) {
+      localStorage.setItem('neonhex_player_name', rawName);
+    }
 
     lbState.submitting = true;
     els.btnSubmitScore.disabled = true;
@@ -2355,9 +3017,9 @@
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          mode: state.mode,
           date: getTodayString(),
-          name: playerName,
+          name: rawName,
+          sides: state.sides,
           score: state.score,
           maxBits: reachedStage.bits,
           maxCombo: state.maxCombo,
@@ -2368,31 +3030,36 @@
       const data = await res.json();
       if (!res.ok || !data.ok) throw new Error(data.error || 'SUBMIT_FAILED');
 
+      const finalName = data.assignedName || rawName || 'PLAYER #001';
+      localStorage.setItem('neonhex_player_name', finalName);
+      els.lbNameInput.value = finalName;
+
       lbState.submittedThisRun = true;
       lbState.myEntryId = data.entryId || null;
       els.lbSubmitForm.classList.add('hidden');
       els.lbSubmitStatus.classList.remove('hidden');
-      const rankLabel = data.rank ? `#${String(data.rank).padStart(2, '0')} GLOBAL` : 'REGISTERED';
-      els.lbSubmitStatus.textContent = data.improved
-        ? `RECORD UPLOADED // ${rankLabel}`
-        : `BEST KEPT // ${rankLabel}`;
+      const dayRankLabel = data.rank ? `今日榜第 ${data.rank} 名` : '已登錄今日榜';
+      const allRankLabel = data.allTimeRank ? ` · 總榜第 ${data.allTimeRank} 名` : '';
+      els.lbSubmitStatus.textContent = `${finalName} ｜ ${dayRankLabel}${allRankLabel}`;
 
       window.audioEngine.vibrate([15, 20, 30]);
-      showToast(`RANKED ${rankLabel}`);
+      showToast(`${finalName} 上榜成功（${dayRankLabel}）`);
 
-      // 直接開啟全球榜並顯示最新榜單（不用再多等一次 GET）
-      lbState.mode = state.mode;
-      els.lbTabArcade.classList.toggle('active', lbState.mode === 'arcade');
-      els.lbTabDaily.classList.toggle('active', lbState.mode === 'daily');
+      lbState.mode = 'daily';
+      lbState.sides = state.sides;
+      els.lbTabDaily.classList.toggle('active', true);
+      els.lbTabArcade.classList.toggle('active', false);
+      lbShapeBtns.forEach((b) => b.classList.toggle('active', Number(b.dataset.lbSides) === lbState.sides));
       renderLeaderboardRows(data.entries || []);
+      const shapeName = getShape().name;
       els.lbMeta.textContent = data.persistent
-        ? `LIVE CLOUD · ${lbState.mode === 'daily' ? `DAILY ${data.date}` : 'ALL-TIME'}`
-        : `SYNCED · ${lbState.mode === 'daily' ? `DAILY ${data.date}` : 'ALL-TIME'}`;
+        ? `雲端同步 · ${shapeName} · 今日榜 ${data.date}`
+        : `已同步 · ${shapeName}`;
       els.leaderboardOverlay.classList.remove('hidden');
     } catch (_) {
       els.btnSubmitScore.disabled = false;
-      els.btnSubmitScore.textContent = 'RETRY';
-      showToast('UPLOAD FAILED // TRY AGAIN');
+      els.btnSubmitScore.textContent = '重試';
+      showToast('上傳失敗，請再試一次');
     } finally {
       lbState.submitting = false;
     }
@@ -2400,7 +3067,6 @@
 
   // ================= 輸入事件監聽 =================
   window.addEventListener('keydown', (e) => {
-    // 正在輸入排行榜暱稱時不攔截按鍵
     if (document.activeElement === els.lbNameInput) {
       if (e.key === 'Escape') els.lbNameInput.blur();
       return;
@@ -2420,7 +3086,7 @@
       return;
     }
 
-    if (state.phase !== 'playing') return;
+    if (state.phase !== 'playing' && state.phase !== 'tutorial') return;
 
     if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
       rotateHex(-1);
@@ -2441,28 +3107,25 @@
     }
   });
 
-  // 進階觸控手勢：單指點左右旋轉 + 單指往下滑加速 + 雙指同時按住加速
   const activePointers = new Map();
 
   canvas.addEventListener('pointerdown', (e) => {
-    if (state.phase !== 'playing') return;
+    if (state.phase !== 'playing' && state.phase !== 'tutorial') return;
     activePointers.set(e.pointerId, { startX: e.clientX, startY: e.clientY });
 
     if (activePointers.size >= 2) {
-      // 雙指同時按住螢幕 -> 立即進入渦輪加速模式！
       state.multiTouchFastDrop = true;
       syncFastDrop();
       window.audioEngine.vibrate([12]);
       return;
     }
 
-    // 單指按下立即 0ms 響應左右旋轉
     if (e.clientX < state.width / 2) rotateHex(-1);
     else rotateHex(1);
   });
 
   canvas.addEventListener('pointermove', (e) => {
-    if (state.phase !== 'playing') return;
+    if (state.phase !== 'playing' && state.phase !== 'tutorial') return;
     const rec = activePointers.get(e.pointerId);
     if (!rec) return;
     const dx = e.clientX - rec.startX;
@@ -2478,12 +3141,8 @@
 
   const releaseCanvasPointer = (e) => {
     activePointers.delete(e.pointerId);
-    if (activePointers.size < 2) {
-      state.multiTouchFastDrop = false;
-    }
-    if (activePointers.size === 0) {
-      state.gestureFastDrop = false;
-    }
+    if (activePointers.size < 2) state.multiTouchFastDrop = false;
+    if (activePointers.size === 0) state.gestureFastDrop = false;
     syncFastDrop();
   };
 
@@ -2498,7 +3157,6 @@
     syncFastDrop();
   });
 
-  // 行動端底部觸控按鍵（支援高回饋按壓狀態）
   const bindTapBtn = (el, dir) => {
     el.addEventListener('pointerdown', (e) => {
       e.stopPropagation();
@@ -2527,17 +3185,34 @@
   els.touchDrop.addEventListener('pointerleave', stopBtnFastDrop);
   els.touchDrop.addEventListener('pointercancel', stopBtnFastDrop);
 
-  [els.modeArcade, els.modeDaily].forEach((btn) => {
+  // 形狀選擇器（即時預覽變形 3/4/5/6 邊形！）
+  shapeBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
-      state.mode = btn.dataset.mode;
-      els.modeArcade.classList.toggle('active', state.mode === 'arcade');
-      els.modeDaily.classList.toggle('active', state.mode === 'daily');
+      const sides = Number(btn.dataset.sides) || 6;
+      state.sides = sides;
+      state.stacks = Array.from({ length: sides }, () => []);
+      state.dangerSlots = Array.from({ length: sides }, () => false);
+      state.falling = [];
+      shapeBtns.forEach((b) => b.classList.toggle('active', Number(b.dataset.sides) === sides));
+      resize();
+      spawnShockwave('#38BDF8', state.coreApothem * 0.8, state.outerApothem * 1.15, 3);
       window.audioEngine.init();
-      window.audioEngine.playRotate(state.mode === 'daily' ? 1 : -1);
+      window.audioEngine.playOsuHit(true, sides);
     });
   });
 
+  if (els.modeArcade && els.modeDaily) {
+    [els.modeArcade, els.modeDaily].forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.mode = btn.dataset.mode;
+        els.modeArcade.classList.toggle('active', state.mode === 'arcade');
+        els.modeDaily.classList.toggle('active', state.mode === 'daily');
+      });
+    });
+  }
+
   els.btnStart.addEventListener('click', startGame);
+  els.btnCenterPlay.addEventListener('click', startGame);
   els.btnPlayAgain.addEventListener('click', startGame);
   els.btnRestartPause.addEventListener('click', startGame);
   els.btnResume.addEventListener('click', togglePause);
@@ -2550,41 +3225,86 @@
   });
   els.btnShareCard.addEventListener('click', exportShareCard);
 
-  els.btnOpenLeaderboard.addEventListener('click', () => openLeaderboard(state.mode));
-  const btnCornerRankings = document.getElementById('btnCornerRankings');
-  if (btnCornerRankings) {
-    btnCornerRankings.addEventListener('click', () => openLeaderboard(state.mode));
-  }
-  els.btnViewRankingsGo.addEventListener('click', () => openLeaderboard(state.mode));
+  els.btnCornerRankings.addEventListener('click', () => openLeaderboard('daily', state.sides));
+  els.btnViewRankingsGo.addEventListener('click', () => openLeaderboard('daily', state.sides));
   els.btnCloseLeaderboard.addEventListener('click', closeLeaderboard);
   els.btnCloseLbBottom.addEventListener('click', closeLeaderboard);
-  els.btnRefreshLb.addEventListener('click', () => fetchLeaderboard(lbState.mode));
-  els.lbTabArcade.addEventListener('click', () => fetchLeaderboard('arcade'));
-  els.lbTabDaily.addEventListener('click', () => fetchLeaderboard('daily'));
+  els.btnRefreshLb.addEventListener('click', () => fetchLeaderboard(lbState.mode, lbState.sides));
+  els.lbTabArcade.addEventListener('click', () => fetchLeaderboard('arcade', lbState.sides));
+  els.lbTabDaily.addEventListener('click', () => fetchLeaderboard('daily', lbState.sides));
+  lbShapeBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const s = Number(btn.dataset.lbSides) || 6;
+      fetchLeaderboard(lbState.mode, s);
+    });
+  });
   els.lbSubmitForm.addEventListener('submit', handleScoreSubmit);
   els.leaderboardOverlay.addEventListener('click', (e) => {
     if (e.target === els.leaderboardOverlay) closeLeaderboard();
   });
 
-  els.btnAudio.addEventListener('click', () => {
+  // 教學關卡按鈕綁定
+  if (els.btnOpenTutorial) els.btnOpenTutorial.addEventListener('click', startTutorial);
+  if (els.btnSkipTutorial) els.btnSkipTutorial.addEventListener('click', skipTutorial);
+  if (els.btnTutStartReal) els.btnTutStartReal.addEventListener('click', startGame);
+  if (els.btnTutBackMenu) els.btnTutBackMenu.addEventListener('click', backToMenu);
+
+  function syncAudioToggleUI(enabled) {
+    els.iconSoundOn.classList.toggle('hidden', !enabled);
+    els.iconSoundOff.classList.toggle('hidden', enabled);
+    els.btnAudio.classList.toggle('muted', !enabled);
+    if (els.menuIconSoundOn) els.menuIconSoundOn.classList.toggle('hidden', !enabled);
+    if (els.menuIconSoundOff) els.menuIconSoundOff.classList.toggle('hidden', enabled);
+    if (els.btnMenuAudio) els.btnMenuAudio.classList.toggle('muted', !enabled);
+  }
+
+  function toggleSound() {
+    window.audioEngine.init();
     const next = !window.audioEngine.soundEnabled;
     window.audioEngine.setSoundEnabled(next);
-    els.iconSoundOn.classList.toggle('hidden', !next);
-    els.iconSoundOff.classList.toggle('hidden', next);
-    els.btnAudio.classList.toggle('muted', !next);
-    showToast(next ? 'AUDIO // ON' : 'AUDIO // MUTED');
-  });
+    if (next && (state.phase === 'menu' || state.phase === 'tutorial')) {
+      window.audioEngine.startMenuMusic();
+    }
+    syncAudioToggleUI(next);
+    showToast(next ? '音樂與音效已開啟' : '已靜音');
+  }
+
+  els.btnAudio.addEventListener('click', toggleSound);
+  if (els.btnMenuAudio) els.btnMenuAudio.addEventListener('click', toggleSound);
 
   els.btnHaptic.addEventListener('click', () => {
     const next = !window.audioEngine.hapticEnabled;
     window.audioEngine.setHapticEnabled(next);
     els.btnHaptic.classList.toggle('muted', !next);
-    showToast(next ? 'HAPTIC // ON' : 'HAPTIC // OFF');
+    showToast(next ? '震動回饋已開啟' : '震動回饋已關閉');
   });
 
-  applyThemeToDOM(BIT_STAGES[3]);
+  // 瀏覽器自動播放策略解鎖：首次點擊或按鍵即自動淡入主畫面背景音樂
+  function unlockMenuBgmOnce() {
+    window.audioEngine.init();
+    if (window.audioEngine.soundEnabled && (state.phase === 'menu' || state.phase === 'tutorial')) {
+      window.audioEngine.startMenuMusic();
+    }
+    if (window.audioEngine.ctx && window.audioEngine.ctx.state === 'running') {
+      window.removeEventListener('pointerdown', unlockMenuBgmOnce);
+      window.removeEventListener('keydown', unlockMenuBgmOnce);
+    }
+  }
+  window.addEventListener('pointerdown', unlockMenuBgmOnce, { passive: true });
+  window.addEventListener('keydown', unlockMenuBgmOnce, { passive: true });
 
-  // 靜默進站監控回報（僅正式線上網域，由後端 Redis 進行 60 秒防洗頻冷卻）
+  applyThemeToDOM(BIT_STAGES[3]);
+  requestAnimationFrame(syncMenuCenter);
+
+  // 嘗試直接啟動主畫面 BGM；若初次進入網頁尚未看過教學，自動進入新手演示教學關！
+  const hasSeenTutorial = Boolean(localStorage.getItem('neonhex_tutorial_done'));
+  if (!hasSeenTutorial) {
+    startTutorial();
+  } else {
+    window.audioEngine.startMenuMusic();
+  }
+
+  // 靜默進站監控回報（僅正式線上網域）
   (function pingVisitMonitor() {
     try {
       const host = window.location.hostname;

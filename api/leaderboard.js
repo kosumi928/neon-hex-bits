@@ -1,17 +1,15 @@
 /**
- * NEON HEX // BITS — Global Leaderboard Serverless API (Vercel)
- * 零外部依賴，透過原生 REST API 自動對接 Vercel Storage (Upstash Redis / Vercel KV)
- * 支援模式：
- *   - arcade : 全球無盡總榜 Top 25
- *   - daily  : 每日挑戰全球榜 Top 25 (依 YYYY-MM-DD 自動重置)
+ * NEON HEX // BITS — Global Leaderboard Serverless API (Vercel + Upstash Redis)
+ * - 支援 3 / 4 / 5 / 6 邊形獨立分榜，每種模式各自保留「總榜 (arcade)」與「今日榜 (daily)」
+ * - 若玩家未填寫暱稱，自動透過 Redis 原子計數器編派專屬編號代號（PLAYER #001, #002...）
  */
 
 const MAX_ENTRIES = 25;
 const MAX_STORED = 200;
 
-// 若尚未於 Vercel 綁定 Redis，暫時提供同實例記憶體降級（並於回應中標記 persistent: false）
 const memoryStore = globalThis.__NEONHEX_MEM_LB__ || (globalThis.__NEONHEX_MEM_LB__ = new Map());
 const rateMap = globalThis.__NEONHEX_RATE__ || (globalThis.__NEONHEX_RATE__ = new Map());
+let memPlayerSeq = globalThis.__NEONHEX_SEQ__ || 0;
 
 function getRedisConfig() {
   const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || '';
@@ -45,20 +43,39 @@ function getTodayUTC8() {
   return now.toISOString().slice(0, 10);
 }
 
-function sanitizeName(raw) {
-  const cleaned = String(raw || '')
+function sanitizeCustomName(raw) {
+  return String(raw || '')
     .replace(/[\u0000-\u001F\u007F<>]/g, '')
     .trim()
     .slice(0, 14);
-  return cleaned || 'ANON';
 }
 
-function getBoardKey(mode, dateStr) {
-  if (mode === 'daily') {
-    const validDate = /^\d{4}-\d{2}-\d{2}$/.test(dateStr || '') ? dateStr : getTodayUTC8();
-    return `neonhex:lb:daily:${validDate}`;
+async function generateAutoCodename(cfg) {
+  let num;
+  if (cfg) {
+    const seq = await redisCmd(cfg, ['INCR', 'neonhex:player:seq']);
+    num = Number(seq) || 1;
+  } else {
+    memPlayerSeq += 1;
+    globalThis.__NEONHEX_SEQ__ = memPlayerSeq;
+    num = memPlayerSeq;
   }
-  return 'neonhex:lb:arcade';
+  return `PLAYER #${String(num).padStart(3, '0')}`;
+}
+
+function sanitizeSides(raw) {
+  const n = Number(raw);
+  return [3, 4, 5, 6].includes(n) ? n : 6;
+}
+
+function getBoardKey(mode, dateStr, sides = 6) {
+  const s = sanitizeSides(sides);
+  const validDate = /^\d{4}-\d{2}-\d{2}$/.test(dateStr || '') ? dateStr : getTodayUTC8();
+  // 六邊形沿用既有 key 以完整保留已上榜的經典紀錄；3/4/5 邊形各自獨立分榜
+  if (s === 6) {
+    return mode === 'daily' ? `neonhex:lb:daily:${validDate}` : 'neonhex:lb:arcade';
+  }
+  return mode === 'daily' ? `neonhex:lb:s${s}:daily:${validDate}` : `neonhex:lb:s${s}:arcade`;
 }
 
 async function loadBoard(cfg, key) {
@@ -82,11 +99,32 @@ async function saveBoard(cfg, key, list, isDaily) {
   }
   const payload = JSON.stringify(list);
   if (isDaily) {
-    // 每日榜保留 45 天
     await redisCmd(cfg, ['SET', key, payload, 'EX', String(45 * 86400)]);
   } else {
     await redisCmd(cfg, ['SET', key, payload]);
   }
+}
+
+function upsertEntry(list, newEntry) {
+  const existingIdx = list.findIndex((item) => item.name.toLowerCase() === newEntry.name.toLowerCase());
+  let improved = true;
+  let activeId = newEntry.id;
+
+  if (existingIdx >= 0) {
+    if (newEntry.score > list[existingIdx].score) {
+      list[existingIdx] = newEntry;
+    } else {
+      improved = false;
+      activeId = list[existingIdx].id;
+    }
+  } else {
+    list.push(newEntry);
+  }
+
+  list.sort((a, b) => (b.score - a.score) || (a.ts - b.ts));
+  const trimmed = list.slice(0, MAX_STORED);
+  const rank = trimmed.findIndex((item) => item.id === activeId) + 1;
+  return { trimmed, improved, activeId, rank: rank > 0 ? rank : null };
 }
 
 function sendJson(res, status, body) {
@@ -99,14 +137,14 @@ function sendJson(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
-async function notifyDiscordLeaderboard({ req, mode, date, entry, rank }) {
+async function notifyDiscordLeaderboard({ req, date, entry, allRank, dailyRank }) {
   const webhookUrl = process.env.DISCORD_WEBHOOK_URL || '';
   if (!webhookUrl) return;
   try {
     const country = String(req.headers['x-vercel-ip-country'] || '??');
-    const modeLabel = mode === 'daily' ? `DAILY 今日榜 (${date})` : 'ARCADE 全球總榜';
-    const isTop1 = rank === 1;
-    const rankStr = rank ? `#${String(rank).padStart(2, '0')} GLOBAL` : 'ON BOARD';
+    const isTop1 = allRank === 1 || dailyRank === 1;
+    const allStr = allRank ? `總榜 #${String(allRank).padStart(2, '0')}` : '總榜上榜';
+    const dayStr = dailyRank ? `今日 #${String(dailyRank).padStart(2, '0')}` : '';
 
     await fetch(webhookUrl, {
       method: 'POST',
@@ -116,26 +154,24 @@ async function notifyDiscordLeaderboard({ req, mode, date, entry, rank }) {
         embeds: [
           {
             title: isTop1
-              ? `👑 新王誕生！${entry.name} 奪下 ${rankStr}！`
-              : `🏆 全球榜單新紀錄：${entry.name} (${rankStr})`,
+              ? `👑 新王誕生！${entry.name} 奪下第一名！`
+              : `🏆 全球榜單新紀錄：${entry.name}`,
             url: 'https://neon-hex-bits.vercel.app/',
             color: isTop1 ? 0xfde047 : 0x00ff94,
             fields: [
               { name: '🏅 分數', value: `**${Number(entry.score).toLocaleString()}**`, inline: true },
               { name: '⚡ 最高位元', value: `${entry.maxBits}-BIT`, inline: true },
-              { name: '🔥 最高連擊', value: `x${entry.maxCombo}`, inline: true },
-              { name: '📋 榜單模式', value: modeLabel, inline: true },
-              { name: '📍 玩家地區', value: country, inline: true }
+              { name: '🔷 圖形', value: `${entry.sides || 6} 邊形`, inline: true },
+              { name: '📊 排名', value: [dayStr, allStr].filter(Boolean).join(' ｜ '), inline: true },
+              { name: '📍 地區', value: country, inline: true }
             ],
-            footer: { text: 'NEON HEX // BITS · LIVE CLOUD LEADERBOARD' },
+            footer: { text: `NEON HEX // BITS · ${date}` },
             timestamp: new Date().toISOString()
           }
         ]
       })
     });
-  } catch (_) {
-    // 推播失敗不影響玩家正常上榜
-  }
+  } catch (_) {}
 }
 
 module.exports = async function handler(req, res) {
@@ -150,12 +186,14 @@ module.exports = async function handler(req, res) {
       const urlObj = new URL(req.url, 'http://localhost');
       const mode = urlObj.searchParams.get('mode') === 'daily' ? 'daily' : 'arcade';
       const date = urlObj.searchParams.get('date') || getTodayUTC8();
-      const key = getBoardKey(mode, date);
+      const sides = sanitizeSides(urlObj.searchParams.get('sides'));
+      const key = getBoardKey(mode, date, sides);
       const list = await loadBoard(cfg, key);
 
       return sendJson(res, 200, {
         ok: true,
         mode,
+        sides,
         date,
         persistent: Boolean(cfg),
         entries: list.slice(0, MAX_ENTRIES)
@@ -163,94 +201,92 @@ module.exports = async function handler(req, res) {
     }
 
     if (req.method === 'POST') {
-      // 基礎速率限制（同一 IP 每 2.5 秒最多送 1 次）
       const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',')[0].trim();
       const nowMs = Date.now();
       const lastMs = rateMap.get(ip) || 0;
-      if (nowMs - lastMs < 2200) {
+      if (nowMs - lastMs < 2000) {
         return sendJson(res, 429, { ok: false, error: 'TOO_FAST' });
       }
       rateMap.set(ip, nowMs);
 
       const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
-      const mode = body.mode === 'daily' ? 'daily' : 'arcade';
       const date = /^\d{4}-\d{2}-\d{2}$/.test(body.date || '') ? body.date : getTodayUTC8();
-      const name = sanitizeName(body.name);
+
+      // 若玩家未輸入名字，由系統自動編排專屬編號代號 (PLAYER #001...)
+      let name = sanitizeCustomName(body.name);
+      if (!name) {
+        name = await generateAutoCodename(cfg);
+      }
+
       const score = Math.floor(Number(body.score) || 0);
       const maxBits = Math.floor(Number(body.maxBits) || 1);
+      const sides = sanitizeSides(body.sides);
       const maxCombo = Math.max(1, Math.min(99, Math.floor(Number(body.maxCombo) || 1)));
       const cleared = Math.max(0, Math.min(20000, Math.floor(Number(body.cleared) || 0)));
       const elapsedSec = Math.max(1, Math.min(7200, Math.floor(Number(body.elapsedSec) || 1)));
 
-      // 基本防作弊合理性檢核
-      const validBits = [1, 2, 4, 8, 16, 32, 64, 128];
-      const safeBits = validBits.includes(maxBits) ? maxBits : 1;
+      const isPowerOfTwoBit = maxBits >= 1 && maxBits <= 1048576 && (maxBits & (maxBits - 1)) === 0;
+      const safeBits = isPowerOfTwoBit ? maxBits : 1;
       if (score <= 0 || score > 500000) {
         return sendJson(res, 400, { ok: false, error: 'INVALID_SCORE' });
       }
-      if (score > 1200 && cleared < 6) {
+      if (score > 1500 && cleared < 6) {
         return sendJson(res, 400, { ok: false, error: 'INVALID_RUN' });
       }
 
-      const key = getBoardKey(mode, date);
-      const list = await loadBoard(cfg, key);
       const entryId = `${nowMs.toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
-
       const newEntry = {
         id: entryId,
         name,
         score,
         maxBits: safeBits,
+        sides,
         maxCombo,
         cleared,
         elapsedSec,
         ts: nowMs
       };
 
-      // 同名玩家若本次更高分則覆蓋舊紀錄；若低於既有最高分則保留最佳成績
-      const existingIdx = list.findIndex((item) => item.name.toLowerCase() === name.toLowerCase());
-      let improved = true;
-      let activeId = entryId;
+      // 依所選邊數模式同步寫入該模式的「總榜」與「今日榜」
+      const allKey = getBoardKey('arcade', date, sides);
+      const dailyKey = getBoardKey('daily', date, sides);
 
-      if (existingIdx >= 0) {
-        if (score > list[existingIdx].score) {
-          list[existingIdx] = newEntry;
-        } else {
-          improved = false;
-          activeId = list[existingIdx].id;
-        }
-      } else {
-        list.push(newEntry);
-      }
+      const [allList, dailyList] = await Promise.all([
+        loadBoard(cfg, allKey),
+        loadBoard(cfg, dailyKey)
+      ]);
 
-      // 依分數由高到低排序（同分則早達成者在前）
-      list.sort((a, b) => (b.score - a.score) || (a.ts - b.ts));
-      const trimmed = list.slice(0, MAX_STORED);
+      const allRes = upsertEntry(allList, newEntry);
+      const dailyRes = upsertEntry(dailyList, { ...newEntry });
 
-      await saveBoard(cfg, key, trimmed, mode === 'daily');
+      await Promise.all([
+        saveBoard(cfg, allKey, allRes.trimmed, false),
+        saveBoard(cfg, dailyKey, dailyRes.trimmed, true)
+      ]);
 
-      const rank = trimmed.findIndex((item) => item.id === activeId) + 1;
-
-      // 玩家創新紀錄上榜時，同步推播通知到 Discord 手機端
-      if (improved) {
+      if (allRes.improved || dailyRes.improved) {
         await notifyDiscordLeaderboard({
           req,
-          mode,
           date,
           entry: newEntry,
-          rank: rank > 0 ? rank : null
+          allRank: allRes.rank,
+          dailyRank: dailyRes.rank
         });
       }
 
       return sendJson(res, 200, {
         ok: true,
-        mode,
+        mode: 'daily',
+        sides,
         date,
+        assignedName: name,
         persistent: Boolean(cfg),
-        improved,
-        rank: rank > 0 ? rank : null,
-        entryId: activeId,
-        entries: trimmed.slice(0, MAX_ENTRIES)
+        improved: allRes.improved || dailyRes.improved,
+        rank: dailyRes.rank,
+        allTimeRank: allRes.rank,
+        entryId: dailyRes.activeId,
+        entries: dailyRes.trimmed.slice(0, MAX_ENTRIES),
+        allTimeEntries: allRes.trimmed.slice(0, MAX_ENTRIES)
       });
     }
 
@@ -258,4 +294,4 @@ module.exports = async function handler(req, res) {
   } catch (err) {
     return sendJson(res, 500, { ok: false, error: err?.message || 'SERVER_ERROR' });
   }
-}
+};

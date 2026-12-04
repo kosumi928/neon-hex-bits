@@ -25,17 +25,21 @@ class AudioHapticsEngine {
     this.hapticEnabled = true;
 
     this.isPlayingMusic = false;
-    this.bpm = 112;
-    this.targetBpm = 112;
+    this.musicMode = 'none'; // 'none' | 'menu' | 'game'
+    this.bpm = 116;
+    this.targetBpm = 116;
     this.currentStep = 0;
     this.nextNoteTime = 0;
     this.schedulerId = null;
 
     this.bitTier = 0; // 0..7
+    this.overclockLevel = 0; // 0 = 1B..128B, 1 = 256B, 2 = 512B, 3 = 1K-B... 無限進化！
+    this.scoreLevel = 0; // 依分數解鎖額外音軌層次 (0..3)
     this.comboLevel = 1;
     this.inDanger = false;
 
     this.onBeatCallback = null;
+    this.lastBeatAudioTime = 0;
 
     // 100% 原創 D Minor / Cyber Pentatonic 音階表 (Hz)
     this.scale = [
@@ -63,6 +67,19 @@ class AudioHapticsEngine {
     this.arpPattern = [0, 2, 3, 5, 3, 2, 4, 3, 0, 3, 5, 7, 5, 4, 2, 1];
     this.acidPattern = [1, 1, 2, 1, 1.5, 1, 2, 1.33, 1, 1, 2, 1, 1.5, 2, 1.33, 1];
     this.epicLeadPattern = [5, -1, 7, 8, 9, -1, 8, 7, 5, -1, 4, 5, 7, -1, 10, 8];
+    // 主畫面專屬夢幻 Chill Synthwave / osu! Lobby 音階進行 (Dm9 -> Fmaj7 -> Bbmaj7 -> C6)
+    this.menuChords = [
+      [293.66, 349.23, 440.00, 523.25], // Dm7
+      [349.23, 440.00, 523.25, 659.25], // Fmaj7
+      [233.08, 293.66, 349.23, 440.00], // Bbmaj7
+      [261.63, 329.63, 392.00, 440.00]  // C6
+    ];
+    this.menuMelody = [
+      5, -1, 7, -1, 8, -1, 7, 5, -1, 4, -1, 3, -1, -1, 4, -1,
+      5, -1, 7, -1, 9, -1, 8, 7, -1, 5, -1, 4, -1, 5, -1, -1,
+      3, -1, 5, -1, 7, -1, 5, 4, -1, 3, -1, 2, -1, -1, 3, -1,
+      4, -1, 5, -1, 7, -1, 8, 7, -1, 5, -1, 3, -1, -1, -1, -1
+    ];
     this.noiseBuffer = null;
   }
 
@@ -153,9 +170,9 @@ class AudioHapticsEngine {
     }
   }
 
-  setMusicState({ bpm, combo, danger, bitTier }) {
+  setMusicState({ bpm, combo, danger, bitTier, overclockLevel, score }) {
     if (typeof bpm === 'number') {
-      this.targetBpm = Math.max(108, Math.min(174, bpm));
+      this.targetBpm = Math.max(108, Math.min(182, bpm));
     }
     if (typeof combo === 'number') {
       this.comboLevel = combo;
@@ -166,20 +183,69 @@ class AudioHapticsEngine {
     if (typeof bitTier === 'number') {
       this.bitTier = Math.max(0, Math.min(7, bitTier));
     }
+    if (typeof overclockLevel === 'number') {
+      this.overclockLevel = Math.max(0, Math.floor(overclockLevel));
+    }
+    if (typeof score === 'number') {
+      if (score >= 1500) this.scoreLevel = 3;
+      else if (score >= 700) this.scoreLevel = 2;
+      else if (score >= 250) this.scoreLevel = 1;
+      else this.scoreLevel = 0;
+    }
+  }
+
+  // 突破 128-BIT 後每次升階都進行「動態移調（Key Modulation）」，越打越熱血！
+  _getKeyPitchMult() {
+    if (this.overclockLevel <= 0) return 1.0;
+    const semitoneMap = [0, 2, 4, 5, 7, 9, 11, 12];
+    const semi = semitoneMap[this.overclockLevel % semitoneMap.length];
+    return Math.pow(2, semi / 12);
   }
 
   startMusic() {
     this.init();
-    if (!this.ctx || this.isPlayingMusic) return;
+    if (!this.ctx) return;
+    if (this.isPlayingMusic && this.musicMode === 'game') return;
+    this.musicMode = 'game';
     this.isPlayingMusic = true;
     this.currentStep = 0;
     this.bpm = this.targetBpm;
+    if (this.musicGain) {
+      this.musicGain.gain.setTargetAtTime(0.56, this.ctx.currentTime, 0.08);
+    }
     this.nextNoteTime = this.ctx.currentTime + 0.05;
-    this.schedulerId = setInterval(() => this._scheduler(), 25);
+    if (!this.schedulerId) {
+      this.schedulerId = setInterval(() => this._scheduler(), 25);
+    }
+  }
+
+  startMenuMusic() {
+    this.init();
+    if (!this.ctx) return false;
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+    if (this.isPlayingMusic && this.musicMode === 'menu') {
+      return this.ctx.state === 'running';
+    }
+    this.musicMode = 'menu';
+    this.isPlayingMusic = true;
+    this.currentStep = 0;
+    this.bpm = 96;
+    this.targetBpm = 96;
+    if (this.musicGain) {
+      this.musicGain.gain.setTargetAtTime(0.42, this.ctx.currentTime, 0.14);
+    }
+    this.nextNoteTime = this.ctx.currentTime + 0.06;
+    if (!this.schedulerId) {
+      this.schedulerId = setInterval(() => this._scheduler(), 25);
+    }
+    return this.ctx.state === 'running';
   }
 
   stopMusic() {
     this.isPlayingMusic = false;
+    this.musicMode = 'none';
     if (this.schedulerId) {
       clearInterval(this.schedulerId);
       this.schedulerId = null;
@@ -189,22 +255,153 @@ class AudioHapticsEngine {
   pauseMusic(paused) {
     if (!this.musicGain || !this.ctx) return;
     const now = this.ctx.currentTime;
-    this.musicGain.gain.setTargetAtTime(paused ? 0.14 : 0.56, now, 0.08);
+    const activeVol = this.musicMode === 'menu' ? 0.42 : 0.56;
+    this.musicGain.gain.setTargetAtTime(paused ? 0.14 : activeVol, now, 0.08);
   }
 
   _scheduler() {
-    if (!this.ctx || !this.isPlayingMusic) return;
+    if (!this.ctx || !this.isPlayingMusic || this.ctx.state !== 'running') return;
     const scheduleAheadTime = 0.11;
+    if (this.nextNoteTime < this.ctx.currentTime - 0.25) {
+      this.nextNoteTime = this.ctx.currentTime + 0.04;
+    }
     while (this.nextNoteTime < this.ctx.currentTime + scheduleAheadTime) {
-      this._scheduleStep(this.currentStep, this.nextNoteTime);
-      this.bpm += (this.targetBpm - this.bpm) * 0.08;
-      const secondsPerBeat = 60.0 / this.bpm;
-      this.nextNoteTime += 0.25 * secondsPerBeat;
+      if (this.musicMode === 'menu') {
+        this._scheduleMenuStep(this.currentStep, this.nextNoteTime);
+        const secondsPerBeat = 60.0 / 96;
+        this.nextNoteTime += 0.25 * secondsPerBeat;
+      } else {
+        this._scheduleStep(this.currentStep, this.nextNoteTime);
+        this.bpm += (this.targetBpm - this.bpm) * 0.08;
+        const secondsPerBeat = 60.0 / this.bpm;
+        this.nextNoteTime += 0.25 * secondsPerBeat;
+      }
       this.currentStep = (this.currentStep + 1) % 64;
     }
   }
 
+  _scheduleMenuStep(step, time) {
+    const stepInBar = step % 16;
+    const barIndex = Math.floor(step / 16);
+    const rootFreq = this.bassRoots[barIndex];
+    const barDur = (60 / 96) * 3.9;
+
+    // 1. 溫暖柔和的寬廣和弦 Pad（每小節起點鋪底）
+    if (stepInBar === 0) {
+      this._playMenuPad(time, this.menuChords[barIndex], 0.16, barDur);
+    }
+
+    // 2. 輕柔 Lo-Fi 心跳低鼓與極細膩沙沙聲 Hi-Hat
+    if (stepInBar === 0 || stepInBar === 8) {
+      this._playMenuKick(time, stepInBar === 0 ? 0.55 : 0.38);
+      this._triggerVisualBeat(time, stepInBar === 0 ? 0.65 : 0.42, stepInBar);
+    }
+    if (stepInBar % 4 === 2) {
+      this._playHat(time, 0.12, false);
+    }
+
+    // 3. 溫暖深沉子低音脈動
+    if (stepInBar === 0 || stepInBar === 6 || stepInBar === 10) {
+      this._playMenuBass(time, rootFreq, stepInBar === 0 ? 0.55 : 0.36);
+    }
+
+    // 4. 晶瑩剔透的星光主旋律電鋼琴／鐘琴
+    const melIdx = this.menuMelody[step];
+    if (melIdx >= 0 && melIdx < this.scale.length) {
+      this._playMenuBell(time, this.scale[melIdx], 0.15);
+    }
+  }
+
+  _playMenuPad(time, chordFreqs, velocity = 0.15, duration = 2.4) {
+    chordFreqs.forEach((f, idx) => {
+      const osc = this.ctx.createOscillator();
+      const filter = this.ctx.createBiquadFilter();
+      const gain = this.ctx.createGain();
+      osc.type = idx % 2 === 0 ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(f, time);
+      osc.detune.setValueAtTime(idx % 2 === 0 ? -4 : 5, time);
+
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(680, time);
+      filter.frequency.linearRampToValueAtTime(1250, time + duration * 0.45);
+      filter.frequency.linearRampToValueAtTime(520, time + duration);
+
+      gain.gain.setValueAtTime(0.001, time);
+      gain.gain.linearRampToValueAtTime(velocity * 0.34, time + 0.32);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + duration);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.musicGain);
+      osc.start(time);
+      osc.stop(time + duration + 0.06);
+    });
+  }
+
+  _playMenuKick(time, vel = 0.5) {
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(118, time);
+    osc.frequency.exponentialRampToValueAtTime(42, time + 0.13);
+    gain.gain.setValueAtTime(0.55 * vel, time);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.22);
+    osc.connect(gain);
+    gain.connect(this.musicGain);
+    osc.start(time);
+    osc.stop(time + 0.24);
+  }
+
+  _playMenuBass(time, freq, vel = 0.4) {
+    const osc = this.ctx.createOscillator();
+    const filter = this.ctx.createBiquadFilter();
+    const gain = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, time);
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(360, time);
+    gain.gain.setValueAtTime(0.001, time);
+    gain.gain.linearRampToValueAtTime(0.26 * vel, time + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.38);
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.musicGain);
+    osc.start(time);
+    osc.stop(time + 0.4);
+  }
+
+  _playMenuBell(time, freq, vel = 0.14) {
+    const carrier = this.ctx.createOscillator();
+    const harmonic = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    const hGain = this.ctx.createGain();
+
+    carrier.type = 'sine';
+    carrier.frequency.setValueAtTime(freq, time);
+    harmonic.type = 'triangle';
+    harmonic.frequency.setValueAtTime(freq * 2, time);
+
+    gain.gain.setValueAtTime(0.001, time);
+    gain.gain.linearRampToValueAtTime(vel, time + 0.014);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.65);
+
+    hGain.gain.setValueAtTime(0.001, time);
+    hGain.gain.linearRampToValueAtTime(vel * 0.24, time + 0.01);
+    hGain.gain.exponentialRampToValueAtTime(0.001, time + 0.28);
+
+    carrier.connect(gain);
+    harmonic.connect(hGain);
+    gain.connect(this.musicGain);
+    hGain.connect(this.musicGain);
+
+    carrier.start(time);
+    harmonic.start(time);
+    carrier.stop(time + 0.68);
+    harmonic.stop(time + 0.32);
+  }
+
   _triggerVisualBeat(time, strength, stepInBar) {
+    this.lastBeatAudioTime = time;
     const delayMs = Math.max(0, (time - this.ctx.currentTime) * 1000);
     setTimeout(() => {
       if (this.isPlayingMusic && this.onBeatCallback) {
@@ -213,11 +410,109 @@ class AudioHapticsEngine {
     }, delayMs);
   }
 
+  // 取得目前距離最近音樂重拍的時間相位 (0 = 完美重拍點, 0.5 = 半拍正中央)
+  getBeatProximity() {
+    if (!this.ctx || !this.isPlayingMusic) return 0.5;
+    const secPerBeat = 60 / Math.max(80, this.bpm);
+    const delta = Math.abs(this.ctx.currentTime - this.lastBeatAudioTime);
+    const mod = delta % secPerBeat;
+    const dist = Math.min(mod, secPerBeat - mod);
+    return dist / secPerBeat; // 0..0.5
+  }
+
   _scheduleStep(step, time) {
     const stepInBar = step % 16;
     const barIndex = Math.floor(step / 16);
-    const rootFreq = this.bassRoots[barIndex];
+    const pitchMult = this._getKeyPitchMult();
+    const rootFreq = this.bassRoots[barIndex] * pitchMult;
     const tier = this.bitTier;
+    const oc = this.overclockLevel;
+
+    // ========== 突破 128-BIT 無限超頻專屬五大音色引擎（自動移調＋輪換創意編曲！） ==========
+    if (oc >= 1) {
+      const ocStyle = (oc - 1) % 5; // 0: Psytrance, 1: Future Bass, 2: Quantum Hardstyle, 3: Prism Symphony, 4: Omega Trance
+      const transposedChord = this.padChords[barIndex].map((f) => f * pitchMult);
+
+      if (ocStyle === 0) {
+        // 256-BIT HYPERNOVA: Psytrance 滾動十六分低音 + 雷射掃頻主音
+        if (stepInBar % 4 === 0) {
+          this._playKick(time, 1.0, true);
+          this._triggerVisualBeat(time, stepInBar === 0 ? 1.0 : 0.82, stepInBar);
+        } else {
+          this._playPsyBass(time, rootFreq * (stepInBar % 4 === 2 ? 2 : 1));
+        }
+        if (stepInBar === 4 || stepInBar === 12) this._playSnare(time, 0.85, true);
+        if (stepInBar % 2 === 1) this._playHat(time, 0.28, stepInBar === 15);
+        if (stepInBar % 2 === 0) {
+          const idx = (this.arpPattern[stepInBar] + barIndex) % this.scale.length;
+          this._playLaserLead(time, this.scale[idx] * pitchMult, 0.16);
+        }
+      } else if (ocStyle === 1) {
+        // 512-BIT CYBER AURORA: Future Bass 側鏈抽吸寬廣和弦 + 晶瑩風鈴高音
+        if (stepInBar === 0 || stepInBar === 10) {
+          this._playKick(time, 1.0, true);
+          this._triggerVisualBeat(time, stepInBar === 0 ? 1.0 : 0.8, stepInBar);
+        }
+        if (stepInBar === 8) this._playSnare(time, 0.92, true);
+        if (stepInBar === 2 || stepInBar === 6 || stepInBar === 12) {
+          this._playSupersawChord(time, transposedChord, 0.15, (60 / this.bpm) * 0.95);
+        }
+        if (stepInBar % 2 === 0) {
+          const idx = this.arpPattern[(stepInBar + 4) % 16];
+          this._playCrystalPing(time, this.scale[idx] * pitchMult * 2, 0.11);
+        }
+        this._playHat(time, stepInBar % 2 === 1 ? 0.24 : 0.12, stepInBar === 14);
+      } else if (ocStyle === 2) {
+        // 1024-BIT QUANTUM VOID: Hardstyle 反拍重低音 + 量子高速跳音
+        if (stepInBar % 4 === 0) {
+          this._playKick(time, 1.05, true);
+          this._triggerVisualBeat(time, 0.95, stepInBar);
+        }
+        if (stepInBar % 4 === 2) {
+          this._playAcid303Bass(time, rootFreq * 1.5, true);
+        }
+        if (stepInBar === 4 || stepInBar === 12) this._playSnare(time, 0.88, true);
+        const qIdx = (step * 3 + barIndex) % this.scale.length;
+        this._playFmBell(time, this.scale[qIdx] * pitchMult * (stepInBar % 4 === 0 ? 2 : 1), 0.14);
+        this._playHat(time, 0.26, stepInBar % 4 === 2);
+      } else if (ocStyle === 3) {
+        // 2048-BIT PRISM MATRIX: 炫彩交響八度鐘琴 + 雙倍速碎鼓
+        if (stepInBar % 4 === 0) {
+          this._playKick(time, 0.98, true);
+          this._triggerVisualBeat(time, stepInBar === 0 ? 1.0 : 0.84, stepInBar);
+        }
+        if (stepInBar === 0 || stepInBar === 8) {
+          this._playCelestialChoir(time, transposedChord, (60 / this.bpm) * 1.9);
+        }
+        if (stepInBar === 4 || stepInBar === 12) this._playSnare(time, 0.82, true);
+        this._playHat(time, stepInBar % 2 === 0 ? 0.22 : 0.3, stepInBar === 14);
+        const leadIdx = this.epicLeadPattern[(stepInBar + barIndex * 2) % 16];
+        if (leadIdx >= 0) {
+          this._playFmBell(time, this.scale[leadIdx] * pitchMult * 2, 0.17);
+          this._playHyperLead(time, this.scale[leadIdx] * pitchMult, 0.15);
+        }
+      } else {
+        // 4096-BIT+ OMEGA ASCENSION: 史詩 Uplifting Trance 昇華音牆
+        if (stepInBar % 4 === 0) {
+          this._playKick(time, 1.05, true);
+          this._triggerVisualBeat(time, 1.0, stepInBar);
+        }
+        if (stepInBar === 0) {
+          this._playCelestialChoir(time, transposedChord, (60 / this.bpm) * 3.9);
+          this._playSupersawChord(time, transposedChord, 0.12, (60 / this.bpm) * 1.8);
+        }
+        this._playPsyBass(time, rootFreq * (stepInBar % 2 === 1 ? 2 : 1));
+        if (stepInBar === 4 || stepInBar === 12) this._playSnare(time, 0.9, true);
+        this._playHat(time, 0.28, stepInBar % 4 === 2);
+        const trIdx = this.arpPattern[(stepInBar * 2) % 16];
+        this._playHyperLead(time, this.scale[Math.min(this.scale.length - 1, trIdx + 2)] * pitchMult, 0.18);
+      }
+
+      if (step === 0) this._playCrash(time, 0.19);
+      if (step >= 60) this._playSnare(time, 0.38 + (step - 60) * 0.1, true);
+      if (this.inDanger && stepInBar % 8 === 0) this._playDangerPing(time);
+      return;
+    }
 
     // ========== 1. 鼓組節奏型（64-BIT 切換為 Liquid D&B 碎拍！） ==========
     if (tier === 6) {
@@ -319,6 +614,26 @@ class AudioHapticsEngine {
       const leadIdx = this.epicLeadPattern[stepInBar];
       if (leadIdx >= 0) {
         this._playHyperLead(time, this.scale[leadIdx], 0.19);
+      }
+    }
+
+    // ========== 3. 高分動態加料層（分數越高，過門、晶體泛音與銅鈸越豐富！） ==========
+    if (this.scoreLevel >= 1 && stepInBar === 15 && barIndex % 2 === 1) {
+      // 小節尾律動過門小鼓
+      this._playSnare(time, 0.52, false);
+    }
+    if (this.scoreLevel >= 2 && (stepInBar === 6 || stepInBar === 14)) {
+      // 高頻晶體泛音點綴（Shimmer）
+      const shimmerIdx = (barIndex * 2 + (stepInBar === 6 ? 5 : 7)) % this.scale.length;
+      this._playCrystalPing(time, this.scale[shimmerIdx] * 2, 0.085);
+    }
+    if (this.scoreLevel >= 3) {
+      // 每 4 小節頭爆發銅鈸 + 尾段碎鼓過門
+      if (step === 0) {
+        this._playCrash(time, 0.16);
+      }
+      if (step >= 60) {
+        this._playSnare(time, 0.35 + (step - 60) * 0.1, true);
       }
     }
 
@@ -645,6 +960,147 @@ class AudioHapticsEngine {
     });
   }
 
+  // ================= 突破 128-BIT 專屬超頻合成器單元 =================
+  _playPsyBass(time, freq) {
+    const osc = this.ctx.createOscillator();
+    const filter = this.ctx.createBiquadFilter();
+    const gain = this.ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(freq, time);
+    filter.type = 'lowpass';
+    filter.Q.value = 5.5;
+    filter.frequency.setValueAtTime(1650, time);
+    filter.frequency.exponentialRampToValueAtTime(160, time + 0.085);
+    gain.gain.setValueAtTime(0.22, time);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.095);
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.musicGain);
+    osc.start(time);
+    osc.stop(time + 0.1);
+  }
+
+  _playLaserLead(time, freq, velocity = 0.15) {
+    const osc = this.ctx.createOscillator();
+    const filter = this.ctx.createBiquadFilter();
+    const gain = this.ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(freq * 1.18, time);
+    osc.frequency.exponentialRampToValueAtTime(freq, time + 0.045);
+    filter.type = 'bandpass';
+    filter.Q.value = 3.0;
+    filter.frequency.setValueAtTime(freq * 2.5, time);
+    gain.gain.setValueAtTime(0.001, time);
+    gain.gain.linearRampToValueAtTime(velocity, time + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.16);
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.musicGain);
+    osc.start(time);
+    osc.stop(time + 0.18);
+  }
+
+  _playSupersawChord(time, chordFreqs, velocity = 0.14, duration = 0.45) {
+    chordFreqs.forEach((f) => {
+      [-9, 9].forEach((det) => {
+        const osc = this.ctx.createOscillator();
+        const filter = this.ctx.createBiquadFilter();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(f, time);
+        osc.detune.setValueAtTime(det, time);
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(420, time);
+        filter.frequency.linearRampToValueAtTime(2800, time + duration * 0.35);
+        filter.frequency.exponentialRampToValueAtTime(480, time + duration);
+        gain.gain.setValueAtTime(0.001, time);
+        gain.gain.linearRampToValueAtTime(velocity * 0.32, time + 0.035);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + duration);
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.musicGain);
+        osc.start(time);
+        osc.stop(time + duration + 0.04);
+      });
+    });
+  }
+
+  _playCrystalPing(time, freq, velocity = 0.09) {
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, time);
+    gain.gain.setValueAtTime(0.001, time);
+    gain.gain.linearRampToValueAtTime(velocity, time + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.24);
+    osc.connect(gain);
+    gain.connect(this.musicGain);
+    osc.start(time);
+    osc.stop(time + 0.26);
+  }
+
+  _playCrash(time, velocity = 0.18) {
+    if (!this.noiseBuffer) return;
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = this.noiseBuffer;
+
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'highpass';
+    filter.frequency.setValueAtTime(4200, time);
+
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(velocity, time);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.48);
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.musicGain);
+    noise.start(time);
+    noise.stop(time + 0.5);
+  }
+
+  // osu! 風格清脆踩拍擊打音 (Hitsound: 清脆擊鼓 + 高頻點撃)
+  playOsuHit(isPerfect = true, combo = 1) {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+
+    // 1. 清脆木魚／擊點主體
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'triangle';
+    const basePitch = isPerfect ? 960 + Math.min(280, combo * 16) : 720;
+    osc.frequency.setValueAtTime(basePitch, now);
+    osc.frequency.exponentialRampToValueAtTime(basePitch * 0.42, now + 0.045);
+
+    gain.gain.setValueAtTime(isPerfect ? 0.26 : 0.17, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+
+    osc.connect(gain);
+    gain.connect(this.sfxGain);
+    osc.start(now);
+    osc.stop(now + 0.065);
+
+    // 2. Perfect 專屬高頻清響 (hitclap shimmer)
+    if (isPerfect && this.noiseBuffer) {
+      const noise = this.ctx.createBufferSource();
+      noise.buffer = this.noiseBuffer;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(3400, now);
+      bp.Q.value = 2.0;
+
+      const ng = this.ctx.createGain();
+      ng.gain.setValueAtTime(0.14, now);
+      ng.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+
+      noise.connect(bp);
+      bp.connect(ng);
+      ng.connect(this.sfxGain);
+      noise.start(now);
+      noise.stop(now + 0.05);
+    }
+  }
+
   _playDangerPing(time) {
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
@@ -729,11 +1185,15 @@ class AudioHapticsEngine {
       this.scale[Math.min(this.scale.length - 1, baseIdx + 2)],
       this.scale[Math.min(this.scale.length - 1, baseIdx + 4)]
     ];
+    // 分數越高或高連擊時，追加八度高音泛音讓和弦更華麗
+    if (this.scoreLevel >= 2 || combo >= 4) {
+      chord.push(this.scale[baseIdx] * 2);
+    }
 
     chord.forEach((freq, i) => {
-      const t = now + i * 0.03;
-      if (this.bitTier === 3 || this.bitTier >= 6) {
-        this._playFmBell(t, freq, 0.22);
+      const t = now + i * 0.028;
+      if (this.bitTier === 3 || this.bitTier >= 6 || i === 3) {
+        this._playFmBell(t, freq, i === 3 ? 0.14 : 0.22);
       } else {
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
@@ -749,24 +1209,37 @@ class AudioHapticsEngine {
         osc.stop(t + 0.36);
       }
     });
+
+    // 高連擊里程碑追加銅鈸爆發感
+    if (combo >= 5 && combo % 5 === 0) {
+      this._playCrash(now, 0.2);
+    }
   }
 
-  playBitEvolve(tier) {
-    this.vibrate([30, 22, 42, 22, 70]);
+  playBitEvolve(tier, overclockLevel = 0) {
+    this.vibrate(overclockLevel > 0 ? [35, 18, 45, 18, 60, 18, 95] : [30, 22, 42, 22, 70]);
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
-    const notes = [293.66, 392.0, 523.25, 587.33, 783.99, 1046.5];
+    const pitchBoost = overclockLevel > 0 ? Math.pow(2, ((overclockLevel * 2) % 12) / 12) : 1;
+    const notes = overclockLevel > 0
+      ? [349.23, 440.0, 587.33, 698.46, 880.0, 1174.66, 1567.98]
+      : [293.66, 392.0, 523.25, 587.33, 783.99, 1046.5];
+
+    if (overclockLevel > 0) {
+      this._playCrash(now, 0.24);
+    }
 
     notes.forEach((f, idx) => {
-      const t = now + idx * 0.046;
-      if (tier === 3 || tier >= 6) {
-        this._playFmBell(t, f * (1 + tier * 0.02), 0.22);
+      const t = now + idx * 0.044;
+      const hz = f * (1 + tier * 0.02) * pitchBoost;
+      if (tier === 3 || tier >= 6 || overclockLevel > 0) {
+        this._playFmBell(t, hz, 0.23);
       } else {
         const osc = this.ctx.createOscillator();
         const filter = this.ctx.createBiquadFilter();
         const gain = this.ctx.createGain();
         osc.type = tier <= 2 ? 'square' : 'sawtooth';
-        osc.frequency.setValueAtTime(f * (1 + tier * 0.02), t);
+        osc.frequency.setValueAtTime(hz, t);
         filter.type = 'lowpass';
         filter.frequency.setValueAtTime(2800, t);
         gain.gain.setValueAtTime(0.001, t);
