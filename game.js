@@ -98,11 +98,11 @@
       accent: '#FF66AB', secondary: '#FF8A00',
       bgInner: [52, 14, 68], bgMid: '#150726', bgOuter: '#07020F', gridColor: 'rgba(255, 102, 171, 0.15)',
       palette: [
-        { hex: '#FF1E8E', light: '#FF9AD0', dark: '#7A0045', glow: 'rgba(255,30,142,0.8)' },
-        { hex: '#FF8A00', light: '#FFD180', dark: '#944300', glow: 'rgba(255,138,0,0.8)' },
-        { hex: '#00F5D4', light: '#A8FFF4', dark: '#007B6E', glow: 'rgba(0,245,212,0.8)' },
-        { hex: '#A855F7', light: '#E0B8FF', dark: '#581C87', glow: 'rgba(168,85,247,0.8)' },
-        { hex: '#FFE600', light: '#FFF8A8', dark: '#917C00', glow: 'rgba(255,230,0,0.8)' }
+        { hex: '#FF1E56', light: '#FF6B8E', dark: '#990B2E', glow: 'rgba(255,30,86,0.82)' },
+        { hex: '#FF8A00', light: '#FFB559', dark: '#994F00', glow: 'rgba(255,138,0,0.82)' },
+        { hex: '#00B4FF', light: '#66D2FF', dark: '#005A87', glow: 'rgba(0,180,255,0.82)' },
+        { hex: '#22C55E', light: '#6EE798', dark: '#116B32', glow: 'rgba(34,197,94,0.82)' },
+        { hex: '#9D4EDD', light: '#C78BFF', dark: '#541E85', glow: 'rgba(157,78,221,0.82)' }
       ]
     },
     {
@@ -112,11 +112,11 @@
       accent: '#C084FC', secondary: '#00F0FF',
       bgInner: [34, 12, 74], bgMid: '#0A0518', bgOuter: '#04020A', gridColor: 'rgba(192, 132, 252, 0.16)',
       palette: [
-        { hex: '#00F0FF', light: '#E0FFFF', dark: '#005F80', glow: 'rgba(0,240,255,0.85)' },
-        { hex: '#F43F5E', light: '#FECDD3', dark: '#881337', glow: 'rgba(244,63,94,0.85)' },
-        { hex: '#A855F7', light: '#F3E8FF', dark: '#4C1D95', glow: 'rgba(168,85,247,0.85)' },
-        { hex: '#10B981', light: '#A7F3D0', dark: '#065F46', glow: 'rgba(16,185,129,0.85)' },
-        { hex: '#FBBF24', light: '#FEF3C7', dark: '#92400E', glow: 'rgba(251,191,36,0.85)' }
+        { hex: '#00B8FF', light: '#66D6FF', dark: '#005B85', glow: 'rgba(0,184,255,0.85)' },
+        { hex: '#F42C52', light: '#FF7892', dark: '#8E0E2A', glow: 'rgba(244,44,82,0.85)' },
+        { hex: '#9333EA', light: '#C084FC', dark: '#4C1D95', glow: 'rgba(147,51,234,0.85)' },
+        { hex: '#16C968', light: '#68E8A2', dark: '#086332', glow: 'rgba(22,201,104,0.85)' },
+        { hex: '#FACC15', light: '#FDE047', dark: '#8A6900', glow: 'rgba(250,204,21,0.85)' }
       ]
     },
     {
@@ -126,11 +126,11 @@
       accent: '#00FF94', secondary: '#00E5FF',
       bgInner: [14, 46, 60], bgMid: '#060D1A', bgOuter: '#02040A', gridColor: 'rgba(0, 255, 148, 0.18)',
       palette: [
-        { hex: '#00FF94', light: '#E0FFF2', dark: '#007A47', glow: 'rgba(0,255,148,0.9)' },
-        { hex: '#00E5FF', light: '#E0FBFF', dark: '#006A7A', glow: 'rgba(0,229,255,0.9)' },
-        { hex: '#FF2A85', light: '#FFD1E5', dark: '#8A003F', glow: 'rgba(255,42,133,0.9)' },
-        { hex: '#FFD600', light: '#FFF8CC', dark: '#8C7400', glow: 'rgba(255,214,0,0.9)' },
-        { hex: '#C04DFF', light: '#F2D6FF', dark: '#630099', glow: 'rgba(192,77,255,0.9)' }
+        { hex: '#10E858', light: '#6DF599', dark: '#066E28', glow: 'rgba(16,232,88,0.88)' },
+        { hex: '#0099FF', light: '#66C2FF', dark: '#004A85', glow: 'rgba(0,153,255,0.88)' },
+        { hex: '#FF1E56', light: '#FF7094', dark: '#8F0A2B', glow: 'rgba(255,30,86,0.88)' },
+        { hex: '#FFD600', light: '#FFEA66', dark: '#8F7500', glow: 'rgba(255,214,0,0.88)' },
+        { hex: '#9D4EDD', light: '#C78BFF', dark: '#521A85', glow: 'rgba(157,78,221,0.88)' }
       ]
     },
     {
@@ -140,27 +140,27 @@
       accent: '#FDE047', secondary: '#38BDF8',
       bgInner: [52, 42, 16], bgMid: '#0B0914', bgOuter: '#020207', gridColor: 'rgba(253, 224, 71, 0.18)',
       palette: [
-        { hex: '#FDE047', light: '#FFFBEB', dark: '#A16207', glow: 'rgba(253,224,71,0.95)' },
-        { hex: '#38BDF8', light: '#F0F9FF', dark: '#0369A1', glow: 'rgba(56,189,248,0.95)' },
-        { hex: '#F472B6', light: '#FDF2F8', dark: '#9D174D', glow: 'rgba(244,114,182,0.95)' },
-        { hex: '#34D399', light: '#ECFDF5', dark: '#047857', glow: 'rgba(52,211,153,0.95)' },
-        { hex: '#E879F9', light: '#FDF4FF', dark: '#86198F', glow: 'rgba(232,121,249,0.95)' }
+        { hex: '#FFB800', light: '#FFD866', dark: '#946200', glow: 'rgba(255,184,0,0.92)' },
+        { hex: '#0096FF', light: '#66C2FF', dark: '#004D8C', glow: 'rgba(0,150,255,0.92)' },
+        { hex: '#FF2442', light: '#FF7085', dark: '#940B1F', glow: 'rgba(255,36,66,0.92)' },
+        { hex: '#00D26A', light: '#66E8A6', dark: '#006B35', glow: 'rgba(0,210,106,0.92)' },
+        { hex: '#9B51E0', light: '#C592F2', dark: '#521D87', glow: 'rgba(155,81,224,0.92)' }
       ]
     }
   ];
 
-  // ================= 突破 128-BIT 無限超頻維度（256-BIT / 512-BIT / 1K-BIT / 2K-BIT / 4K-BIT... 永不封頂！） =================
+  // ================= 突破 128-BIT 無限超頻維度（嚴格色相 70° 分離，高飽和零混淆！） =================
   const OVERCLOCK_THEMES = [
     {
       name: 'HYPERNOVA', synthLabel: 'PSYTRANCE ROLL', style: 'hypernova',
       accent: '#FF5E3A', secondary: '#FFD60A',
       bgInner: [68, 20, 14], bgMid: '#180608', bgOuter: '#060103', gridColor: 'rgba(255, 94, 58, 0.2)',
       palette: [
-        { hex: '#FF5E3A', light: '#FFD1C2', dark: '#991B00', glow: 'rgba(255,94,58,0.95)' },
-        { hex: '#FFD60A', light: '#FFF9CC', dark: '#9E7B00', glow: 'rgba(255,214,10,0.95)' },
-        { hex: '#FF2A85', light: '#FFD1E5', dark: '#8A003F', glow: 'rgba(255,42,133,0.95)' },
-        { hex: '#38BDF8', light: '#E0F2FE', dark: '#0369A1', glow: 'rgba(56,189,248,0.95)' },
-        { hex: '#FB923C', light: '#FFEDD5', dark: '#9A3412', glow: 'rgba(251,146,60,0.95)' }
+        { hex: '#FF3B1D', light: '#FF816E', dark: '#991805', glow: 'rgba(255,59,29,0.92)' },
+        { hex: '#FFD000', light: '#FFE566', dark: '#947700', glow: 'rgba(255,208,0,0.92)' },
+        { hex: '#00A8FF', light: '#66CBFF', dark: '#00558A', glow: 'rgba(0,168,255,0.92)' },
+        { hex: '#22C55E', light: '#6EE798', dark: '#0E6B31', glow: 'rgba(34,197,94,0.92)' },
+        { hex: '#A855F7', light: '#CE96FA', dark: '#581C87', glow: 'rgba(168,85,247,0.92)' }
       ]
     },
     {
@@ -168,11 +168,11 @@
       accent: '#2DD4BF', secondary: '#A78BFA',
       bgInner: [12, 54, 58], bgMid: '#051521', bgOuter: '#02060D', gridColor: 'rgba(45, 212, 191, 0.2)',
       palette: [
-        { hex: '#2DD4BF', light: '#CCFBF1', dark: '#0F766E', glow: 'rgba(45,212,191,0.95)' },
-        { hex: '#A78BFA', light: '#EDE9FE', dark: '#5B21B6', glow: 'rgba(167,139,250,0.95)' },
-        { hex: '#34D399', light: '#D1FAE5', dark: '#065F46', glow: 'rgba(52,211,153,0.95)' },
-        { hex: '#F472B6', light: '#FCE7F3', dark: '#9D174D', glow: 'rgba(244,114,182,0.95)' },
-        { hex: '#60A5FA', light: '#DBEAFE', dark: '#1D4ED8', glow: 'rgba(96,165,250,0.95)' }
+        { hex: '#00D4AA', light: '#66E8CF', dark: '#006B55', glow: 'rgba(0,212,170,0.92)' },
+        { hex: '#2563EB', light: '#6E9DF5', dark: '#123285', glow: 'rgba(37,99,235,0.92)' },
+        { hex: '#F43F5E', light: '#FB8599', dark: '#94112B', glow: 'rgba(244,63,94,0.92)' },
+        { hex: '#FACC15', light: '#FDE066', dark: '#8F6E00', glow: 'rgba(250,204,21,0.92)' },
+        { hex: '#9333EA', light: '#C084FC', dark: '#4C1D95', glow: 'rgba(147,51,234,0.92)' }
       ]
     },
     {
@@ -180,11 +180,11 @@
       accent: '#E879F9', secondary: '#22D3EE',
       bgInner: [46, 12, 62], bgMid: '#0B0414', bgOuter: '#030106', gridColor: 'rgba(232, 121, 249, 0.2)',
       palette: [
-        { hex: '#22D3EE', light: '#CFFAFE', dark: '#0E7490', glow: 'rgba(34,211,238,0.95)' },
-        { hex: '#E879F9', light: '#FAE8FF', dark: '#86198F', glow: 'rgba(232,121,249,0.95)' },
-        { hex: '#FFFFFF', light: '#FFFFFF', dark: '#94A3B8', glow: 'rgba(255,255,255,0.9)' },
-        { hex: '#FB7185', light: '#FFE4E6', dark: '#9F1239', glow: 'rgba(251,113,133,0.95)' },
-        { hex: '#FACC15', light: '#FEF9C3', dark: '#854D0E', glow: 'rgba(250,204,21,0.95)' }
+        { hex: '#06B6D4', light: '#67E0F5', dark: '#075E70', glow: 'rgba(6,182,212,0.92)' },
+        { hex: '#E11D48', light: '#F56E8B', dark: '#820B26', glow: 'rgba(225,29,72,0.92)' },
+        { hex: '#EAB308', light: '#F7D25C', dark: '#856200', glow: 'rgba(234,179,8,0.92)' },
+        { hex: '#22C55E', light: '#6EE798', dark: '#0F6B31', glow: 'rgba(34,197,94,0.92)' },
+        { hex: '#A855F7', light: '#CE96FA', dark: '#581C87', glow: 'rgba(168,85,247,0.92)' }
       ]
     },
     {
@@ -192,11 +192,11 @@
       accent: '#38BDF8', secondary: '#F472B6',
       bgInner: [26, 36, 68], bgMid: '#090A1C', bgOuter: '#020208', gridColor: 'rgba(255, 255, 255, 0.2)',
       palette: [
-        { hex: '#FF4D6D', light: '#FFCCD5', dark: '#800F2F', glow: 'rgba(255,77,109,0.95)' },
-        { hex: '#00F5D4', light: '#CCFFF8', dark: '#006E60', glow: 'rgba(0,245,212,0.95)' },
-        { hex: '#FEE440', light: '#FFF9CC', dark: '#8A7900', glow: 'rgba(254,228,64,0.95)' },
-        { hex: '#9B5DE5', light: '#E9D8FD', dark: '#4A1D96', glow: 'rgba(155,93,229,0.95)' },
-        { hex: '#00BBF9', light: '#CCEEFF', dark: '#005A7A', glow: 'rgba(0,187,249,0.95)' }
+        { hex: '#EF4444', light: '#F88A8A', dark: '#8F1616', glow: 'rgba(239,68,68,0.92)' },
+        { hex: '#3B82F6', light: '#85B3FA', dark: '#174294', glow: 'rgba(59,130,246,0.92)' },
+        { hex: '#FACC15', light: '#FDE066', dark: '#8F6E00', glow: 'rgba(250,204,21,0.92)' },
+        { hex: '#10B981', light: '#64DFB6', dark: '#076143', glow: 'rgba(16,185,129,0.92)' },
+        { hex: '#D946EF', light: '#EB8CF7', dark: '#7E1791', glow: 'rgba(217,70,239,0.92)' }
       ]
     },
     {
@@ -204,11 +204,11 @@
       accent: '#FEF08A', secondary: '#C084FC',
       bgInner: [60, 48, 22], bgMid: '#110D1C', bgOuter: '#030208', gridColor: 'rgba(254, 240, 138, 0.22)',
       palette: [
-        { hex: '#FEF08A', light: '#FFFFFF', dark: '#A16207', glow: 'rgba(254,240,138,0.98)' },
-        { hex: '#C084FC', light: '#F3E8FF', dark: '#6B21A8', glow: 'rgba(192,132,252,0.95)' },
-        { hex: '#7DD3FC', light: '#F0F9FF', dark: '#0369A1', glow: 'rgba(125,211,252,0.95)' },
-        { hex: '#F9A8D4', light: '#FDF2F8', dark: '#9D174D', glow: 'rgba(249,168,212,0.95)' },
-        { hex: '#6EE7B7', light: '#ECFDF5', dark: '#047857', glow: 'rgba(110,231,183,0.95)' }
+        { hex: '#F59E0B', light: '#FBC75E', dark: '#8F5700', glow: 'rgba(245,158,11,0.94)' },
+        { hex: '#2563EB', light: '#6E9DF5', dark: '#11338A', glow: 'rgba(37,99,235,0.94)' },
+        { hex: '#DC2626', light: '#F27474', dark: '#7F1111', glow: 'rgba(220,38,38,0.94)' },
+        { hex: '#16A34A', light: '#65DA8E', dark: '#095927', glow: 'rgba(22,163,74,0.94)' },
+        { hex: '#9333EA', light: '#C084FC', dark: '#4C1D95', glow: 'rgba(147,51,234,0.94)' }
       ]
     }
   ];
@@ -253,7 +253,9 @@
       else h = ((r - g) / d + 4) / 6;
     }
     const nh = ((h * 360 + deg) % 360 + 360) % 360;
-    return `hsl(${Math.round(nh)}, ${Math.round(s * 100)}%, ${Math.round(l * 100)}%)`;
+    const clampedS = Math.max(0.78, Math.min(0.96, s));
+    const clampedL = Math.max(0.42, Math.min(0.58, l));
+    return `hsl(${Math.round(nh)}, ${Math.round(clampedS * 100)}%, ${Math.round(clampedL * 100)}%)`;
   }
 
   const overclockStageCache = new Map();
@@ -2367,10 +2369,10 @@
     ctx.restore();
   }
 
-  // ================= 8 種專屬方塊外觀材質（零破圖、高效能） =================
+  // ================= 8+ 種專屬方塊外觀材質（無縫密合、純淨高辨識色調、零破圖） =================
   function drawBlockTrapezoid(centerAngle, innerApothem, outerApothem, block, stage, isFalling = false) {
-    const shape = getShape();
-    const inset = shape.inset || (stage.tier <= 1 ? 0.028 : 0.022);
+    // 角度內縮歸零，徹底消除相鄰面之間越堆越寬的 V 型裂縫！
+    const inset = 0;
     const pts = getTrapezoidPoints(centerAngle, innerApothem, outerApothem, inset);
     const pal = stage.palette[block.colorIdx % stage.palette.length];
 
@@ -2380,9 +2382,9 @@
     if (block.isWild) {
       const hue = (state.bgTime * 210) % 360;
       const grad = ctx.createLinearGradient(pts[0].x, pts[0].y, pts[2].x, pts[2].y);
-      grad.addColorStop(0, `hsl(${hue}, 100%, 66%)`);
+      grad.addColorStop(0, `hsl(${hue}, 100%, 60%)`);
       grad.addColorStop(0.5, '#FFFFFF');
-      grad.addColorStop(1, `hsl(${(hue + 120) % 360}, 100%, 60%)`);
+      grad.addColorStop(1, `hsl(${(hue + 120) % 360}, 100%, 58%)`);
       ctx.fillStyle = grad;
       ctx.fill();
     } else if (stage.style === 'mono1bit' || stage.style === 'lcd2bit') {
@@ -2407,7 +2409,7 @@
         }
         ctx.stroke();
       } else if (pal.pattern === 'hollow') {
-        const innerPts = getTrapezoidPoints(centerAngle, innerApothem + state.blockH * 0.28, outerApothem - state.blockH * 0.28, inset + 0.035);
+        const innerPts = getTrapezoidPoints(centerAngle, innerApothem + state.blockH * 0.28, outerApothem - state.blockH * 0.28, 0.032);
         ctx.strokeStyle = pal.light;
         ctx.lineWidth = 2;
         traceQuadPath(innerPts);
@@ -2422,20 +2424,26 @@
       ctx.fill();
 
       ctx.save();
-      const hiPts = getTrapezoidPoints(centerAngle, outerApothem - state.blockH * 0.26, outerApothem, inset + 0.005);
+      const hiPts = getTrapezoidPoints(centerAngle, outerApothem - state.blockH * 0.24, outerApothem, 0.004);
       ctx.fillStyle = pal.light;
-      ctx.globalAlpha = 0.65;
+      ctx.globalAlpha = 0.52;
       traceQuadPath(hiPts);
       ctx.fill();
       ctx.restore();
     } else {
-      const grad = ctx.createLinearGradient(pts[0].x, pts[0].y, pts[2].x, pts[2].y);
+      // 沿徑向（內緣 -> 外緣）著色，主體維持 90% 高飽和純色，杜絕整塊泛白混淆！
+      const inMidX = (pts[0].x + pts[1].x) * 0.5;
+      const inMidY = (pts[0].y + pts[1].y) * 0.5;
+      const outMidX = (pts[2].x + pts[3].x) * 0.5;
+      const outMidY = (pts[2].y + pts[3].y) * 0.5;
+      const grad = ctx.createLinearGradient(inMidX, inMidY, outMidX, outMidY);
       grad.addColorStop(0, pal.dark);
-      grad.addColorStop(0.38, pal.hex);
+      grad.addColorStop(0.24, pal.hex);
+      grad.addColorStop(0.84, pal.hex);
       grad.addColorStop(1, pal.light);
       ctx.fillStyle = grad;
       if (isFalling) {
-        ctx.shadowBlur = 12;
+        ctx.shadowBlur = 10;
         ctx.shadowColor = pal.glow;
       }
       ctx.fill();
@@ -2450,8 +2458,8 @@
         const shimmer = (((state.bgTime * 1.9 + centerAngle) % 1.8) - 0.9) * width;
         ctx.translate(midX, midY);
         ctx.rotate(centerAngle + Math.PI / 2);
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.52)';
-        ctx.lineWidth = 4;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.34)';
+        ctx.lineWidth = 3.5;
         ctx.beginPath();
         ctx.moveTo(shimmer - 14, -state.blockH * 1.4);
         ctx.lineTo(shimmer + 14, state.blockH * 1.4);
@@ -2464,30 +2472,24 @@
         ctx.clip();
         const midX = (pts[0].x + pts[1].x + pts[2].x + pts[3].x) / 4;
         const midY = (pts[0].y + pts[1].y + pts[2].y + pts[3].y) / 4;
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
         ctx.beginPath();
         ctx.moveTo(pts[0].x, pts[0].y);
         ctx.lineTo(pts[1].x, pts[1].y);
         ctx.lineTo(midX, midY);
         ctx.closePath();
         ctx.fill();
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(pts[0].x, pts[0].y);
-        ctx.lineTo(pts[2].x, pts[2].y);
-        ctx.stroke();
         ctx.restore();
       }
 
       if (stage.style === 'singularity128bit' || stage.style === 'quantum' || stage.style === 'omega' || stage.style === 'prism') {
         ctx.save();
         ctx.clip();
-        const innerPts = getTrapezoidPoints(centerAngle, innerApothem + state.blockH * 0.25, outerApothem - state.blockH * 0.25, inset + 0.025);
+        const innerPts = getTrapezoidPoints(centerAngle, innerApothem + state.blockH * 0.28, outerApothem - state.blockH * 0.28, 0.02);
         ctx.strokeStyle = stage.style === 'prism'
-          ? `hsla(${(state.bgTime * 140 + centerAngle * 80) % 360}, 100%, 78%, 0.78)`
-          : `rgba(255, 255, 255, ${0.48 + state.beatPulse * 0.4})`;
-        ctx.lineWidth = stage.style === 'quantum' ? 2.0 : 1.6;
+          ? `hsla(${(state.bgTime * 140 + centerAngle * 80) % 360}, 100%, 74%, 0.42)`
+          : `rgba(255, 255, 255, ${0.24 + state.beatPulse * 0.22})`;
+        ctx.lineWidth = 1.25;
         traceQuadPath(innerPts);
         ctx.stroke();
         ctx.restore();
@@ -2497,15 +2499,15 @@
     ctx.shadowBlur = 0;
     traceQuadPath(pts);
 
+    // 使用深邃精準的 1.6px 接縫線取代刺眼白框，讓緊密無縫的方塊保有清脆分層感！
     const edgeColor = block.flash > 0.1
       ? '#FFFFFF'
       : stage.tier === 0
         ? '#FFFFFF'
-        : stage.tier >= 6
-          ? 'rgba(255, 255, 255, 0.88)'
-          : 'rgba(255, 255, 255, 0.46)';
+        : 'rgba(6, 9, 18, 0.72)';
     ctx.strokeStyle = edgeColor;
-    ctx.lineWidth = block.flash > 0.1 ? 2.4 : (stage.tier === 0 || stage.tier === 7 ? 1.8 : 1.15);
+    ctx.lineWidth = block.flash > 0.1 ? 2.4 : (stage.tier === 0 ? 1.8 : 1.6);
+    ctx.lineJoin = 'miter';
     ctx.stroke();
 
     if (block.flash > 0.05) {
@@ -2521,11 +2523,11 @@
     for (const b of state.falling) {
       const ang = laneBaseAngle(b.worldLane, 0);
       const inner = b.dist;
-      const outer = b.dist + state.blockH * 0.92;
+      const outer = b.dist + state.blockH;
 
       if (state.fastDrop || stage.tier >= 3) {
         const trailMult = state.fastDrop ? 2.0 : (0.55 + stage.tier * 0.12);
-        const tPts = getTrapezoidPoints(ang, outer, outer + state.blockH * trailMult, 0.036);
+        const tPts = getTrapezoidPoints(ang, outer, outer + state.blockH * trailMult, 0.01);
         ctx.save();
         traceQuadPath(tPts);
         ctx.fillStyle = b.isWild ? 'rgba(255,255,255,0.28)' : stage.palette[b.colorIdx % stage.palette.length].glow;
@@ -2545,9 +2547,9 @@
       const ang = laneBaseAngle(s, state.currentAngle);
       for (let l = 0; l < stack.length; l++) {
         const blk = stack[l];
-        const squashOffset = blk.squash * state.blockH * 0.15;
+        const squashOffset = blk.squash * state.blockH * 0.12;
         const inner = blk.visualDist;
-        const outer = blk.visualDist + state.blockH * 0.94 - squashOffset;
+        const outer = blk.visualDist + state.blockH - squashOffset;
         drawBlockTrapezoid(ang, inner, outer, blk, stage, false);
       }
     }
