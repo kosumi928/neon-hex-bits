@@ -6,7 +6,7 @@
  */
 const crypto = require('crypto');
 
-const COOLDOWN_SECONDS = 300; // 同訪客 5 分鐘冷卻防洗頻
+const COOLDOWN_SECONDS = 60; // 同訪客 60 秒冷卻防洗頻（避免重整洗頻，同時方便即時觀察）
 const memCooldown = globalThis.__NEONHEX_VISIT_CD__ || (globalThis.__NEONHEX_VISIT_CD__ = new Map());
 
 const BOT_UA_REGEX = /bot|crawl|spider|slurp|mediapartners|facebookexternalhit|discordbot|twitterbot|linkedinbot|whatsapp|telegrambot|slackbot|preview|curl|wget|python-requests|headlesschrome|lighthouse|pingdom|uptimerobot/i;
@@ -94,6 +94,10 @@ module.exports = async function handler(req, res) {
 
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
     const webhookUrl = process.env.DISCORD_WEBHOOK_URL || '';
+    if (!webhookUrl) {
+      return sendJson(res, 200, { ok: true, notified: false, reason: 'NO_WEBHOOK_CONFIGURED' });
+    }
+
     const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',')[0].trim();
     const ipHash = crypto.createHash('sha256').update(`${ip}|${ua.slice(0, 60)}`).digest('hex').slice(0, 16);
 
@@ -164,7 +168,7 @@ module.exports = async function handler(req, res) {
               inline: false
             }
           ],
-          footer: { text: 'NEON HEX // BITS · 5 分鐘防洗頻冷卻已啟用' },
+          footer: { text: 'NEON HEX // BITS · 60 秒防洗頻冷卻已啟用' },
           timestamp: new Date().toISOString()
         }
       ]
