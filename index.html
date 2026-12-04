@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Orbitron:wght@600;700;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=5" />
+  <link rel="stylesheet" href="style.css?v=7" />
 </head>
 <body>
   <div id="app" data-bit="1">
@@ -141,6 +141,10 @@
             <span class="cta-sub">從 1-BIT 啟動</span>
           </button>
 
+          <button class="arcade-btn mono" id="btnOpenLeaderboard">
+            GLOBAL RANKINGS // 全球排行榜
+          </button>
+
           <div class="controls-strip desktop-guide mono">
             <span><kbd>←</kbd><kbd>→</kbd> 旋轉</span>
             <span class="c-div">/</span>
@@ -210,11 +214,71 @@
           </div>
         </div>
 
+        <!-- 登錄全球排行榜列 -->
+        <div class="lb-submit-box" id="lbSubmitBox">
+          <div class="lb-submit-label mono">REGISTER GLOBAL RANKING</div>
+          <form class="lb-submit-form" id="lbSubmitForm">
+            <input
+              type="text"
+              id="lbNameInput"
+              class="lb-input mono"
+              maxlength="14"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="PLAYER NAME"
+              aria-label="玩家暱稱"
+            />
+            <button type="submit" class="lb-submit-btn mono" id="btnSubmitScore">SUBMIT</button>
+          </form>
+          <div class="lb-submit-status mono hidden" id="lbSubmitStatus"></div>
+        </div>
+
         <div class="panel-actions">
           <button class="arcade-cta small mono" id="btnPlayAgain">RETRY ↻ 再來一局</button>
-          <div class="action-split">
-            <button class="arcade-btn mono" id="btnShareCard">SAVE CARD 匯出圖卡</button>
+          <div class="action-split-3">
+            <button class="arcade-btn mono" id="btnViewRankingsGo">RANKINGS 榜單</button>
+            <button class="arcade-btn mono" id="btnShareCard">SAVE 圖卡</button>
             <button class="arcade-btn muted-btn mono" id="btnBackHome">TITLE</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 全球排行榜 Overlay -->
+    <section id="leaderboardOverlay" class="overlay hidden">
+      <div class="arcade-panel leaderboard-panel">
+        <div class="panel-header mono">
+          <span>GLOBAL LEADERBOARD // 全球排行榜</span>
+          <button class="panel-close mono" id="btnCloseLeaderboard" aria-label="關閉排行榜">✕</button>
+        </div>
+
+        <div class="mode-switch lb-tabs mono" role="tablist">
+          <button class="mode-tab active" data-lb-mode="arcade" id="lbTabArcade">
+            <span class="tab-code">01</span>
+            <span class="tab-label">ARCADE 總榜</span>
+          </button>
+          <button class="mode-tab" data-lb-mode="daily" id="lbTabDaily">
+            <span class="tab-code">02</span>
+            <span class="tab-label">DAILY 今日榜</span>
+          </button>
+        </div>
+
+        <div class="lb-table-head mono">
+          <span class="col-rank">#</span>
+          <span class="col-name">PLAYER</span>
+          <span class="col-bit">BIT</span>
+          <span class="col-score">SCORE</span>
+        </div>
+
+        <div class="lb-list mono" id="lbList">
+          <div class="lb-empty">LOADING...</div>
+        </div>
+
+        <div class="lb-footer mono">
+          <span class="lb-meta" id="lbMeta">SYNCING...</span>
+          <div class="lb-footer-btns">
+            <button class="arcade-btn compact-btn mono" id="btnRefreshLb">REFRESH</button>
+            <button class="arcade-btn muted-btn compact-btn mono" id="btnCloseLbBottom">CLOSE</button>
           </div>
         </div>
       </div>
@@ -224,7 +288,7 @@
     <div id="toast" class="toast mono hidden"></div>
   </div>
 
-  <script src="audio-haptics.js?v=6"></script>
-  <script src="game.js?v=6"></script>
+  <script src="audio-haptics.js?v=7"></script>
+  <script src="game.js?v=7"></script>
 </body>
 </html>

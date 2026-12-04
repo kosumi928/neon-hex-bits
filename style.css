@@ -822,6 +822,240 @@ kbd {
   gap: 8px;
 }
 
+.action-split-3 {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr 0.75fr;
+  gap: 6px;
+}
+
+/* ================= 全球排行榜登錄與榜單面板 ================= */
+.lb-submit-box {
+  margin-bottom: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line-dim);
+  text-align: left;
+}
+
+.lb-submit-label {
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
+  color: var(--theme-accent);
+  margin-bottom: 7px;
+}
+
+.lb-submit-form {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+}
+
+.lb-input {
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 0;
+  border: 1px solid var(--line-mid);
+  background: rgba(255, 255, 255, 0.04);
+  color: #ffffff;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.lb-input:focus {
+  border-color: var(--theme-accent);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.lb-submit-btn {
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--theme-accent);
+  background: var(--theme-accent);
+  color: #05070c;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  cursor: pointer;
+  transition: filter 0.12s ease, opacity 0.12s ease;
+}
+
+.lb-submit-btn:hover {
+  filter: brightness(1.12);
+}
+
+.lb-submit-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.lb-submit-status {
+  margin-top: 8px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--theme-accent);
+}
+
+.leaderboard-panel {
+  max-width: 480px;
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.panel-close {
+  border: 1px solid var(--line-dim);
+  background: transparent;
+  color: var(--text-dim);
+  width: 24px;
+  height: 24px;
+  font-size: 12px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.panel-close:hover {
+  color: #05070c;
+  background: #ffffff;
+  border-color: #ffffff;
+}
+
+.lb-tabs {
+  margin-bottom: 12px;
+}
+
+.lb-table-head {
+  display: grid;
+  grid-template-columns: 44px 1fr 56px 92px;
+  padding: 6px 10px;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: var(--text-dim);
+  border-bottom: 1px solid var(--line-mid);
+  text-align: left;
+}
+
+.lb-table-head .col-bit {
+  text-align: center;
+}
+
+.lb-table-head .col-score {
+  text-align: right;
+}
+
+.lb-list {
+  flex: 1;
+  min-height: 240px;
+  max-height: 46vh;
+  overflow-y: auto;
+  border-bottom: 1px solid var(--line-dim);
+  margin-bottom: 14px;
+}
+
+.lb-list::-webkit-scrollbar {
+  width: 4px;
+}
+
+.lb-list::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.lb-row {
+  display: grid;
+  grid-template-columns: 44px 1fr 56px 92px;
+  align-items: center;
+  padding: 9px 10px;
+  font-size: 12px;
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.07);
+  text-align: left;
+}
+
+.lb-row.me {
+  background: color-mix(in srgb, var(--theme-accent) 16%, transparent);
+  border-left: 2px solid var(--theme-accent);
+  padding-left: 8px;
+}
+
+.lb-rank {
+  font-weight: 700;
+  color: var(--text-dim);
+}
+
+.lb-row.r1 .lb-rank { color: #fde047; }
+.lb-row.r2 .lb-rank { color: #e2e8f0; }
+.lb-row.r3 .lb-rank { color: #fb923c; }
+
+.lb-player {
+  color: var(--text-main);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding-right: 8px;
+}
+
+.lb-you-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 4px;
+  font-size: 9px;
+  background: var(--theme-accent);
+  color: #05070c;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+.lb-bit {
+  text-align: center;
+  font-size: 10.5px;
+  color: var(--theme-accent);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  padding: 1px 4px;
+}
+
+.lb-score {
+  text-align: right;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.lb-empty {
+  padding: 44px 16px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-dim);
+  letter-spacing: 0.1em;
+  line-height: 1.7;
+}
+
+.lb-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.lb-meta {
+  font-size: 10px;
+  color: var(--text-dim);
+  letter-spacing: 0.08em;
+  text-align: left;
+}
+
+.lb-footer-btns {
+  display: flex;
+  gap: 6px;
+}
+
+.compact-btn {
+  width: auto;
+  height: 32px;
+  padding: 0 12px;
+  font-size: 10.5px;
+}
+
 .arcade-btn {
   width: 100%;
   height: 40px;

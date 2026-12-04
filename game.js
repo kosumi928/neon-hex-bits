@@ -310,8 +310,25 @@
     goTime: document.getElementById('goTime'),
     goPeakBpm: document.getElementById('goPeakBpm'),
     btnPlayAgain: document.getElementById('btnPlayAgain'),
+    btnViewRankingsGo: document.getElementById('btnViewRankingsGo'),
     btnShareCard: document.getElementById('btnShareCard'),
     btnBackHome: document.getElementById('btnBackHome'),
+
+    btnOpenLeaderboard: document.getElementById('btnOpenLeaderboard'),
+    leaderboardOverlay: document.getElementById('leaderboardOverlay'),
+    btnCloseLeaderboard: document.getElementById('btnCloseLeaderboard'),
+    btnCloseLbBottom: document.getElementById('btnCloseLbBottom'),
+    btnRefreshLb: document.getElementById('btnRefreshLb'),
+    lbTabArcade: document.getElementById('lbTabArcade'),
+    lbTabDaily: document.getElementById('lbTabDaily'),
+    lbList: document.getElementById('lbList'),
+    lbMeta: document.getElementById('lbMeta'),
+
+    lbSubmitBox: document.getElementById('lbSubmitBox'),
+    lbSubmitForm: document.getElementById('lbSubmitForm'),
+    lbNameInput: document.getElementById('lbNameInput'),
+    btnSubmitScore: document.getElementById('btnSubmitScore'),
+    lbSubmitStatus: document.getElementById('lbSubmitStatus'),
 
     touchLeft: document.getElementById('touchLeft'),
     touchRight: document.getElementById('touchRight'),
@@ -753,6 +770,9 @@
     els.goCleared.textContent = String(state.clearedBlocks);
     els.goTime.textContent = formatTime(state.elapsedTime);
     els.goPeakBpm.textContent = `${Math.round(state.peakBpm)} BPM`;
+
+    // 重置本局全球榜登錄表單（分數 > 0 才開放送出）
+    resetSubmitForm();
 
     setTimeout(() => {
       if (state.phase === 'gameover') {
@@ -2196,8 +2216,201 @@
     c.closePath();
   }
 
+  // ================= 全球排行榜 API 串接 =================
+  const lbState = {
+    mode: 'arcade',
+    submittedThisRun: false,
+    myEntryId: null,
+    submitting: false
+  };
+
+  // 若在同網域 (Vercel) 直接打相對路徑；在 GitHub Pages 等純靜態環境自動導向正式 Vercel API
+  function getLeaderboardApiUrl() {
+    const host = window.location.hostname;
+    if (host.endsWith('vercel.app')) return '/api/leaderboard';
+    if (host === '127.0.0.1' || host === 'localhost') return 'https://neon-hex-bits.vercel.app/api/leaderboard';
+    return 'https://neon-hex-bits.vercel.app/api/leaderboard';
+  }
+
+  function resetSubmitForm() {
+    lbState.submittedThisRun = false;
+    lbState.submitting = false;
+    const savedName = localStorage.getItem('neonhex_player_name') || '';
+    els.lbNameInput.value = savedName;
+    els.lbSubmitStatus.classList.add('hidden');
+    els.lbSubmitStatus.textContent = '';
+
+    if (state.score > 0) {
+      els.lbSubmitBox.classList.remove('hidden');
+      els.lbSubmitForm.classList.remove('hidden');
+      els.btnSubmitScore.disabled = false;
+      els.btnSubmitScore.textContent = 'SUBMIT';
+    } else {
+      els.lbSubmitBox.classList.add('hidden');
+    }
+  }
+
+  function renderLeaderboardRows(entries) {
+    els.lbList.innerHTML = '';
+    if (!entries || entries.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'lb-empty';
+      empty.textContent = lbState.mode === 'daily'
+        ? 'TODAY HAS NO RECORDS YET // 成為今日第一位上榜玩家！'
+        : 'NO RECORDS YET // 搶下全球第一位紀錄！';
+      els.lbList.appendChild(empty);
+      return;
+    }
+
+    const myName = (localStorage.getItem('neonhex_player_name') || '').trim().toLowerCase();
+
+    entries.forEach((item, idx) => {
+      const rank = idx + 1;
+      const row = document.createElement('div');
+      const isMe = (lbState.myEntryId && item.id === lbState.myEntryId)
+        || (myName && item.name && item.name.toLowerCase() === myName);
+      row.className = `lb-row${rank <= 3 ? ` r${rank}` : ''}${isMe ? ' me' : ''}`;
+
+      const colRank = document.createElement('span');
+      colRank.className = 'lb-rank';
+      colRank.textContent = String(rank).padStart(2, '0');
+
+      const colName = document.createElement('span');
+      colName.className = 'lb-player';
+      colName.textContent = item.name || 'ANON';
+      if (isMe) {
+        const tag = document.createElement('span');
+        tag.className = 'lb-you-tag';
+        tag.textContent = 'YOU';
+        colName.appendChild(tag);
+      }
+
+      const colBit = document.createElement('span');
+      colBit.className = 'lb-bit';
+      colBit.textContent = `${item.maxBits || 1}B`;
+
+      const colScore = document.createElement('span');
+      colScore.className = 'lb-score';
+      colScore.textContent = Number(item.score || 0).toLocaleString();
+
+      row.appendChild(colRank);
+      row.appendChild(colName);
+      row.appendChild(colBit);
+      row.appendChild(colScore);
+      els.lbList.appendChild(row);
+    });
+  }
+
+  async function fetchLeaderboard(mode = lbState.mode) {
+    lbState.mode = mode === 'daily' ? 'daily' : 'arcade';
+    els.lbTabArcade.classList.toggle('active', lbState.mode === 'arcade');
+    els.lbTabDaily.classList.toggle('active', lbState.mode === 'daily');
+    els.lbList.innerHTML = '<div class="lb-empty">SYNCING GLOBAL DATA...</div>';
+    els.lbMeta.textContent = 'CONNECTING...';
+
+    try {
+      const api = getLeaderboardApiUrl();
+      const qs = new URLSearchParams({ mode: lbState.mode, date: getTodayString() });
+      const res = await fetch(`${api}?${qs.toString()}`, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || 'LOAD_FAILED');
+
+      renderLeaderboardRows(data.entries || []);
+      const modeTag = lbState.mode === 'daily' ? `DAILY ${data.date}` : 'ALL-TIME';
+      els.lbMeta.textContent = data.persistent
+        ? `LIVE CLOUD · ${modeTag}`
+        : `SYNCED · ${modeTag}`;
+    } catch (_) {
+      els.lbList.innerHTML = '<div class="lb-empty">UNABLE TO REACH LEADERBOARD SERVER<br>請確認網路連線或稍後重新整理</div>';
+      els.lbMeta.textContent = 'OFFLINE';
+    }
+  }
+
+  function openLeaderboard(preferredMode) {
+    els.leaderboardOverlay.classList.remove('hidden');
+    fetchLeaderboard(preferredMode || state.mode || 'arcade');
+  }
+
+  function closeLeaderboard() {
+    els.leaderboardOverlay.classList.add('hidden');
+  }
+
+  async function handleScoreSubmit(e) {
+    e.preventDefault();
+    if (lbState.submitting || lbState.submittedThisRun || state.score <= 0) return;
+
+    const rawName = els.lbNameInput.value.trim();
+    const playerName = rawName.slice(0, 14) || 'ANON';
+    localStorage.setItem('neonhex_player_name', playerName);
+    els.lbNameInput.value = playerName;
+
+    lbState.submitting = true;
+    els.btnSubmitScore.disabled = true;
+    els.btnSubmitScore.textContent = '...';
+
+    try {
+      const reachedStage = getStage(state.maxStageIdx);
+      const res = await fetch(getLeaderboardApiUrl(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode: state.mode,
+          date: getTodayString(),
+          name: playerName,
+          score: state.score,
+          maxBits: reachedStage.bits,
+          maxCombo: state.maxCombo,
+          cleared: state.clearedBlocks,
+          elapsedSec: Math.max(1, Math.round(state.elapsedTime))
+        })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) throw new Error(data.error || 'SUBMIT_FAILED');
+
+      lbState.submittedThisRun = true;
+      lbState.myEntryId = data.entryId || null;
+      els.lbSubmitForm.classList.add('hidden');
+      els.lbSubmitStatus.classList.remove('hidden');
+      const rankLabel = data.rank ? `#${String(data.rank).padStart(2, '0')} GLOBAL` : 'REGISTERED';
+      els.lbSubmitStatus.textContent = data.improved
+        ? `RECORD UPLOADED // ${rankLabel}`
+        : `BEST KEPT // ${rankLabel}`;
+
+      window.audioEngine.vibrate([15, 20, 30]);
+      showToast(`RANKED ${rankLabel}`);
+
+      // 直接開啟全球榜並顯示最新榜單（不用再多等一次 GET）
+      lbState.mode = state.mode;
+      els.lbTabArcade.classList.toggle('active', lbState.mode === 'arcade');
+      els.lbTabDaily.classList.toggle('active', lbState.mode === 'daily');
+      renderLeaderboardRows(data.entries || []);
+      els.lbMeta.textContent = data.persistent
+        ? `LIVE CLOUD · ${lbState.mode === 'daily' ? `DAILY ${data.date}` : 'ALL-TIME'}`
+        : `SYNCED · ${lbState.mode === 'daily' ? `DAILY ${data.date}` : 'ALL-TIME'}`;
+      els.leaderboardOverlay.classList.remove('hidden');
+    } catch (_) {
+      els.btnSubmitScore.disabled = false;
+      els.btnSubmitScore.textContent = 'RETRY';
+      showToast('UPLOAD FAILED // TRY AGAIN');
+    } finally {
+      lbState.submitting = false;
+    }
+  }
+
   // ================= 輸入事件監聽 =================
   window.addEventListener('keydown', (e) => {
+    // 正在輸入排行榜暱稱時不攔截按鍵
+    if (document.activeElement === els.lbNameInput) {
+      if (e.key === 'Escape') els.lbNameInput.blur();
+      return;
+    }
+
+    if (e.key === 'Escape' && !els.leaderboardOverlay.classList.contains('hidden')) {
+      closeLeaderboard();
+      return;
+    }
+
     if (['ArrowLeft', 'ArrowRight', 'ArrowDown', 'Space', ' '].includes(e.key)) {
       e.preventDefault();
     }
@@ -2336,6 +2549,18 @@
     triggerOverdrive();
   });
   els.btnShareCard.addEventListener('click', exportShareCard);
+
+  els.btnOpenLeaderboard.addEventListener('click', () => openLeaderboard(state.mode));
+  els.btnViewRankingsGo.addEventListener('click', () => openLeaderboard(state.mode));
+  els.btnCloseLeaderboard.addEventListener('click', closeLeaderboard);
+  els.btnCloseLbBottom.addEventListener('click', closeLeaderboard);
+  els.btnRefreshLb.addEventListener('click', () => fetchLeaderboard(lbState.mode));
+  els.lbTabArcade.addEventListener('click', () => fetchLeaderboard('arcade'));
+  els.lbTabDaily.addEventListener('click', () => fetchLeaderboard('daily'));
+  els.lbSubmitForm.addEventListener('submit', handleScoreSubmit);
+  els.leaderboardOverlay.addEventListener('click', (e) => {
+    if (e.target === els.leaderboardOverlay) closeLeaderboard();
+  });
 
   els.btnAudio.addEventListener('click', () => {
     const next = !window.audioEngine.soundEnabled;
