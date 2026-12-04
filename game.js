@@ -3150,6 +3150,52 @@
 
   canvas.addEventListener('pointerup', releaseCanvasPointer);
   canvas.addEventListener('pointercancel', releaseCanvasPointer);
+
+  // ================= iOS Safari / 蘋果手機防連點放大與雙指縮放防護 =================
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach((evt) => {
+    document.addEventListener(evt, (e) => {
+      e.preventDefault();
+    }, { passive: false });
+  });
+
+  document.addEventListener('touchmove', (e) => {
+    if (e.touches && e.touches.length > 1) {
+      e.preventDefault();
+    }
+  }, { passive: false });
+
+  // 遊戲畫布與底部高速連點按鍵：阻擋 iOS 快速連點 300ms 雙擊放大（不影響 pointerdown 旋轉反應）
+  const blockIosDoubleTapZoom = (el) => {
+    if (!el) return;
+    el.addEventListener('touchend', (e) => {
+      e.preventDefault();
+    }, { passive: false });
+    el.addEventListener('dblclick', (e) => {
+      e.preventDefault();
+    }, { passive: false });
+  };
+  blockIosDoubleTapZoom(canvas);
+  blockIosDoubleTapZoom(els.touchLeft);
+  blockIosDoubleTapZoom(els.touchRight);
+  blockIosDoubleTapZoom(els.touchDrop);
+
+  // 全域輔助防連點放大（放行排行榜列表捲動與暱稱輸入框）
+  let lastGlobalTouchEnd = 0;
+  document.addEventListener('touchend', (e) => {
+    const target = e.target;
+    if (target === els.lbNameInput || (target && target.closest && target.closest('.lb-list'))) {
+      return;
+    }
+    const now = Date.now();
+    if (now - lastGlobalTouchEnd <= 320) {
+      // 僅對非可點擊按鈕區域阻擋雙擊縮放；按鈕由 CSS touch-action: manipulation 負責防縮放且保留 click
+      if (!target || !target.closest || !target.closest('button, input, a')) {
+        e.preventDefault();
+      }
+    }
+    lastGlobalTouchEnd = now;
+  }, { passive: false });
+
   window.addEventListener('blur', () => {
     activePointers.clear();
     state.keyFastDrop = false;
